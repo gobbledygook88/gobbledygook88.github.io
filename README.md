@@ -54,7 +54,18 @@ An export is either the phone's Timeline export (Android: Settings → Location 
 Timeline → Export Timeline data) or the old Google Takeout folder (`Location History (Timeline)`, up
 to January 2025). Without `--database` it imports into the local database `wrangler dev` uses. An
 import replaces the visits and journeys from that kind of export within the time the export covers,
-so importing overlapping or repeated exports never double counts. `pnpm test:logbook` tests it.
+so importing overlapping or repeated exports never double counts.
+
+Then fill in what the exports don't say about each place:
+
+    pnpm logbook enrich --database production
+
+It looks each new place up once on Google Places (API (New), Place Details): its kinds, city and
+country, and its name where the export has none. It also works out each place's UK county, London
+borough and US state from the boundary files in `logbook/geojson/`. The API key goes in
+`emdash/logbook/.env` (ignored by git) as `GOOGLE_MAPS_API_KEY=…`. Usage stays inside Google's free
+monthly allowance; if Google refuses more lookups (a quota), run it again later to carry on.
+`pnpm test:logbook` tests both commands.
 
 ### The page
 

@@ -2,18 +2,24 @@
  * The logbook's location history, kept in its own D1 database.
  *
  *   pnpm logbook import <export>... [--database local|staging|production]
+ *   pnpm logbook enrich [--database local|staging|production]
  *
- * An export is the phone's Timeline.json or a Google Takeout folder. The
- * database defaults to the local one that `wrangler dev` uses.
+ * An export is the phone's Timeline.json or a Google Takeout folder. `enrich`
+ * looks new places up on Google Places, with the key in GOOGLE_MAPS_API_KEY
+ * (`pnpm logbook` reads it from logbook/.env), and works out their regions.
+ * The database defaults to the local one that `wrangler dev` uses.
  */
 import { basename } from "node:path";
 import { parseArgs } from "node:util";
 import type { Source } from "../src/logbook/records.ts";
 import { DATABASES, type Database, type DatabaseName, executeSql, migrate } from "./database.ts";
+import { enrichPlaces } from "./enrich.ts";
 import { type ImportSummary, importSql } from "./import-sql.ts";
 import { readExport } from "./read-exports.ts";
 
-const USAGE = "Usage: pnpm logbook import <Timeline.json or Takeout folder>... [--database local|staging|production]";
+const USAGE = `Usage:
+  pnpm logbook import <Timeline.json or Takeout folder>... [--database local|staging|production]
+  pnpm logbook enrich [--database local|staging|production]`;
 
 const SOURCE_NAMES: Record<Source, string> = {
 	google_takeout: "Google Takeout",
@@ -52,11 +58,21 @@ async function main() {
 	});
 	const [command, ...paths] = positionals;
 	const name = values.database as DatabaseName;
+	if (!DATABASES.includes(name)) throw new Error(`Unknown database "${name}".\n${USAGE}`);
+	const database = { name, persistTo: values["persist-to"] };
 
-	if (command !== "import" || paths.length === 0) throw new Error(USAGE);
-	if (!DATABASES.includes(name)) throw new Error(`Unknown database "${name}". ${USAGE}`);
+	if (command === "import" && paths.length > 0) return importExports(paths, database);
+	if (command === "enrich" && paths.length === 0) return enrich(database);
+	throw new Error(USAGE);
+}
 
-	await importExports(paths, { name, persistTo: values["persist-to"] });
+async function enrich(database: Database) {
+	const key = process.env.GOOGLE_MAPS_API_KEY;
+	if (!key) throw new Error("Set GOOGLE_MAPS_API_KEY (in emdash/logbook/.env) to look places up on Google Places");
+
+	const origin = process.env.GOOGLE_PLACES_ORIGIN ?? "https://places.googleapis.com";
+	for (const line of await enrichPlaces(database, { origin, key })) console.log(line);
+	console.log(`In the ${database.name} logbook database`);
 }
 
 main().catch((error: Error) => {

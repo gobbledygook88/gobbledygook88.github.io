@@ -15,7 +15,7 @@
 		"typecheck": "astro check",
 		"test:e2e": "playwright test",
 		"test:logbook": "node --test logbook/tests/*.test.ts",
-		"logbook": "node logbook/cli.ts",
+		"logbook": "node --env-file-if-exists=logbook/.env logbook/cli.ts",
 		"upload-media": "node media-upload/cli.ts",
 		"test:media-upload": "node --test media-upload/tests/*.test.ts"
 	},

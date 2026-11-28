@@ -28,19 +28,37 @@ function locationArgs({ name, persistTo }: Database): string[] {
 	return ["--local", ...(persistTo ? ["--persist-to", persistTo] : [])];
 }
 
-async function wranglerD1(args: string[]) {
+async function wranglerD1(args: string[]): Promise<string> {
 	try {
-		await run(wrangler, ["d1", ...args], { cwd: site, maxBuffer: 64 * 1024 * 1024 });
+		const { stdout } = await run(wrangler, ["d1", ...args], { cwd: site, maxBuffer: 256 * 1024 * 1024 });
+		return stdout;
 	} catch (error) {
 		const { stdout, stderr } = error as { stdout?: string; stderr?: string };
 		throw new Error(`wrangler d1 ${args[0]} failed:\n${stdout ?? ""}${stderr ?? ""}`);
 	}
 }
 
-export const migrate = (database: Database) =>
-	wranglerD1(["migrations", "apply", "LOGBOOK", ...locationArgs(database), "-y"]);
+export async function migrate(database: Database) {
+	await wranglerD1(["migrations", "apply", "LOGBOOK", ...locationArgs(database), "-y"]);
+}
+
+export async function queryRows<Row>(database: Database, sql: string): Promise<Row[]> {
+	const output = await wranglerD1(["execute", "LOGBOOK", ...locationArgs(database), "--json", "--command", sql]);
+	return JSON.parse(output)[0].results;
+}
+
+/**
+ * Below this size, statements go straight to D1's query API. Larger SQL goes
+ * through wrangler's file import, which handles any size but takes tens of
+ * seconds even for a few statements.
+ */
+const DIRECT_SQL_BYTES = 64 * 1024;
 
 export async function executeSql(database: Database, sql: string) {
+	if (Buffer.byteLength(sql) < DIRECT_SQL_BYTES) {
+		await wranglerD1(["execute", "LOGBOOK", ...locationArgs(database), "--command", sql, "-y"]);
+		return;
+	}
 	const folder = await mkdtemp(join(tmpdir(), "logbook-sql-"));
 	const file = join(folder, "statements.sql");
 	try {
