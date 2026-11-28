@@ -1,0 +1,109 @@
+{
+ "semanticSegments": [
+  {
+   "startTime": "2026-07-01T08:00:00.000+01:00",
+   "endTime": "2026-07-01T10:00:00.000+01:00",
+   "timelinePath": [
+    {
+     "point": "51.42°, -0.18°",
+     "time": "2026-07-01T08:00:00.000+01:00"
+    }
+   ]
+  },
+  {
+   "startTime": "2026-07-01T09:00:00.000+01:00",
+   "endTime": "2026-07-01T11:00:00.000+01:00",
+   "startTimeTimezoneUtcOffsetMinutes": 60,
+   "endTimeTimezoneUtcOffsetMinutes": 60,
+   "visit": {
+    "hierarchyLevel": 0,
+    "probability": 0.9,
+    "topCandidate": {
+     "placeId": "ChIJ_museum",
+     "semanticType": "UNKNOWN",
+     "probability": 0.9,
+     "placeLocation": {
+      "latLng": "51.5194°, -0.127°"
+     }
+    }
+   }
+  },
+  {
+   "startTime": "2026-07-01T11:00:00.000+01:00",
+   "endTime": "2026-07-01T12:00:00.000+01:00",
+   "startTimeTimezoneUtcOffsetMinutes": 60,
+   "endTimeTimezoneUtcOffsetMinutes": 60,
+   "activity": {
+    "start": {
+     "latLng": "51.5194°, -0.127°"
+    },
+    "end": {
+     "latLng": "51.4212°, -0.1874°"
+    },
+    "distanceMeters": 15000,
+    "probability": 0.9,
+    "topCandidate": {
+     "type": "IN_TRAIN",
+     "probability": 0.9
+    }
+   }
+  },
+  {
+   "startTime": "2026-07-01T12:00:00.000+01:00",
+   "endTime": "2026-07-02T08:00:00.000+01:00",
+   "startTimeTimezoneUtcOffsetMinutes": 60,
+   "endTimeTimezoneUtcOffsetMinutes": 60,
+   "visit": {
+    "hierarchyLevel": 0,
+    "probability": 0.9,
+    "topCandidate": {
+     "placeId": "ChIJ_newhome",
+     "semanticType": "INFERRED_HOME",
+     "probability": 0.9,
+     "placeLocation": {
+      "latLng": "51.43°, -0.19°"
+     }
+    }
+   }
+  },
+  {
+   "startTime": "2026-07-20T10:00:00.000+01:00",
+   "endTime": "2026-07-20T11:00:00.000+01:00",
+   "startTimeTimezoneUtcOffsetMinutes": 60,
+   "endTimeTimezoneUtcOffsetMinutes": 60,
+   "visit": {
+    "hierarchyLevel": 0,
+    "probability": 0.9,
+    "topCandidate": {
+     "placeId": "ChIJ_cafe",
+     "semanticType": "UNKNOWN",
+     "probability": 0.9,
+     "placeLocation": {
+      "latLng": "51.5191°, -0.1268°"
+     }
+    }
+   }
+  },
+  {
+   "startTime": "2026-07-20T09:00:00.000+01:00",
+   "endTime": "2026-07-20T18:00:00.000+01:00",
+   "timelineMemory": {
+    "trip": {
+     "distanceFromOriginKms": 87
+    }
+   }
+  }
+ ],
+ "rawSignals": [
+  {
+   "position": {
+    "LatLng": "51.42°, -0.18°",
+    "accuracyMeters": 10,
+    "timestamp": "2026-07-01T09:00:00.000+01:00"
+   }
+  }
+ ],
+ "userLocationProfile": {
+  "frequentPlaces": []
+ }
+}

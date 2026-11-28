@@ -11,7 +11,7 @@ The source for [marcusmo.co.uk](https://marcusmo.co.uk): blog posts, walks and t
 | Path | What |
 | ---- | ---- |
 | `emdash/` | The site: Astro pages, components, schema seed and Playwright tests. See `emdash/AGENTS.md` |
-| `logbook/`, `scripts/` | Inputs and Python pipeline for the logbook page's map data |
+| `logbook/`, `scripts/` | Inputs and Python pipeline for the logbook page's map data (being replaced by `emdash/logbook/`) |
 | `.github/workflows/` | CI and deployment |
 
 Content is not in git. Posts, walks and trips are written in the EmDash admin at
@@ -41,6 +41,23 @@ Continuous deployment runs from `.github/workflows/emdash.yml`:
   production (Worker `biscuit-crumbs`, serving marcusmo.co.uk).
 
 ## Logbook data
+
+### Location history
+
+The logbook's location history lives in its own D1 database (`biscuit-crumbs-logbook`, binding
+`LOGBOOK`), kept private: the site only shows statistics built from it. Raw exports stay out of git
+(they're kept in Google Drive). Import an export from `emdash/`:
+
+    pnpm logbook import ~/Downloads/Timeline.json --database production
+
+An export is either the phone's Timeline export (Android: Settings → Location → Location services →
+Timeline → Export Timeline data) or the old Google Takeout folder (`Location History (Timeline)`, up
+to January 2025). Without `--database` it imports into the local database `wrangler dev` uses. An
+import replaces the visits and journeys from that kind of export within the time the export covers,
+so importing overlapping or repeated exports never double counts. `pnpm test:logbook` tests it.
+
+### The page
+
 
 The logbook page (`/travel/logbook/`) is static data, not CMS content. To update it after a Google
 Takeout export:

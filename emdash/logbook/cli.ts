@@ -1,0 +1,65 @@
+/**
+ * The logbook's location history, kept in its own D1 database.
+ *
+ *   pnpm logbook import <export>... [--database local|staging|production]
+ *
+ * An export is the phone's Timeline.json or a Google Takeout folder. The
+ * database defaults to the local one that `wrangler dev` uses.
+ */
+import { basename } from "node:path";
+import { parseArgs } from "node:util";
+import type { Source } from "../src/logbook/records.ts";
+import { DATABASES, type Database, type DatabaseName, executeSql, migrate } from "./database.ts";
+import { type ImportSummary, importSql } from "./import-sql.ts";
+import { readExport } from "./read-exports.ts";
+
+const USAGE = "Usage: pnpm logbook import <Timeline.json or Takeout folder>... [--database local|staging|production]";
+
+const SOURCE_NAMES: Record<Source, string> = {
+	google_takeout: "Google Takeout",
+	google_timeline: "the phone's Timeline export",
+	manual: "manual entries",
+};
+
+async function importExports(paths: string[], database: Database) {
+	await migrate(database);
+	for (const path of paths) {
+		const history = await readExport(path);
+		const { sql, summary } = importSql(history, new Date().toISOString(), basename(path));
+		await executeSql(database, sql);
+		console.log(`Imported ${describe(summary)} from ${SOURCE_NAMES[history.source]}${describeSpan(summary)}`);
+	}
+	console.log(`Into the ${database.name} logbook database`);
+}
+
+const describe = ({ visits, journeys, places }: ImportSummary) =>
+	`${visits} visits, ${journeys} journeys and ${places} places`;
+
+function describeSpan({ firstTime, lastTime }: ImportSummary) {
+	if (!firstTime || !lastTime) return "";
+	const date = (time: string) =>
+		new Date(time).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+	return `, ${date(firstTime)} to ${date(lastTime)}`;
+}
+
+async function main() {
+	const { positionals, values } = parseArgs({
+		allowPositionals: true,
+		options: {
+			database: { type: "string", default: "local" },
+			"persist-to": { type: "string" },
+		},
+	});
+	const [command, ...paths] = positionals;
+	const name = values.database as DatabaseName;
+
+	if (command !== "import" || paths.length === 0) throw new Error(USAGE);
+	if (!DATABASES.includes(name)) throw new Error(`Unknown database "${name}". ${USAGE}`);
+
+	await importExports(paths, { name, persistTo: values["persist-to"] });
+}
+
+main().catch((error: Error) => {
+	console.error(error.message);
+	process.exitCode = 1;
+});

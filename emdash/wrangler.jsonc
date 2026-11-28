@@ -13,6 +13,14 @@
 			// Created in WEUR (2026-11-21)
 			"database_id": "2974d052-7782-4915-bb1a-0180ae131982",
 		},
+		// The logbook's location history (private). Filled by the local `pnpm logbook`
+		// command; the site only serves statistics built from it
+		{
+			"binding": "LOGBOOK",
+			"database_name": "biscuit-crumbs-logbook-staging",
+			"database_id": "25122789-4961-4e5d-a802-3a3e3c5c3636",
+			"migrations_dir": "logbook/migrations",
+		},
 	],
 	// Astro sessions (auto-provisioned by the first deploy; pinned so CI never re-provisions)
 	"kv_namespaces": [
@@ -47,6 +55,12 @@
 				"database_name": "biscuit-crumbs-staging",
 				"database_id": "2974d052-7782-4915-bb1a-0180ae131982",
 			},
+			{
+				"binding": "LOGBOOK",
+				"database_name": "biscuit-crumbs-logbook-staging",
+				"database_id": "25122789-4961-4e5d-a802-3a3e3c5c3636",
+				"migrations_dir": "logbook/migrations",
+			},
 		],
 		"r2_buckets": [{ "binding": "MEDIA", "bucket_name": "biscuit-crumbs-media-staging" }],
 		"kv_namespaces": [{ "binding": "SESSION", "id": "ba888d0d64c940a886b3b095d155390f" }],
@@ -73,6 +87,12 @@
 					"binding": "DB",
 					"database_name": "biscuit-crumbs",
 					"database_id": "aec84c16-7bf3-4b0d-8b3e-8a26f31ebd03",
+				},
+				{
+					"binding": "LOGBOOK",
+					"database_name": "biscuit-crumbs-logbook",
+					"database_id": "0c67d127-e03e-45ba-818e-faf9d76100da",
+					"migrations_dir": "logbook/migrations",
 				},
 			],
 			"kv_namespaces": [{ "binding": "SESSION", "id": "382b49789a524cb0a06afcff2ea1b9bd" }],

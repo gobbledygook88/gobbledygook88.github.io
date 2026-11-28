@@ -47,7 +47,8 @@ This template ships with `.mcp.json`, `.cursor/mcp.json`, and `.vscode/mcp.json`
 
 Biscuit Crumbs (marcusmo.co.uk): a personal blog, walks and travel site, migrated from a custom Python
 static generator (removed; see git history before #192). The only Python left is the logbook data pipeline
-(`logbook/` and `scripts/` at the repo root, run by `scripts/update-logbook-data.sh`). The migration plan
+(`logbook/` and `scripts/` at the repo root, run by `scripts/update-logbook-data.sh`), which the
+TypeScript in `logbook/` here is replacing. The migration plan
 and progress log live outside git in `.context/emdash-migration-plan.md` at the repo root.
 
 ### Pages
@@ -69,6 +70,18 @@ URLs must match the old site (`/<section>/<slug>/`, as set in each collection's 
 See `seed/seed.json`: `posts` (blog), `walks` and `travel` (identical trip fields plus a `waypoints`
 blocks field of `waypoint` blocks), `pages`; taxonomies `category` and `tag`. The seed only applies to an
 empty database: after setup, change the live schema through the admin, CLI or API and keep the seed in step.
+
+### Logbook location history
+
+Location history (2013 on) lives in a separate D1 database, binding `LOGBOOK` (`biscuit-crumbs-logbook`,
+staging `biscuit-crumbs-logbook-staging`). It's private: never serve it directly; the page shows
+statistics built from it. Schema: `logbook/migrations/` (`places`, `visits`, `journeys`, `imports`;
+UTC times, a `source` per row). `pnpm logbook import <export> [--database local|staging|production]`
+(`logbook/cli.ts`) reads the phone's `Timeline.json` or a Google Takeout folder through the readers in
+`src/logbook/` (shared so the admin can use them later) and runs SQL through wrangler. An import
+replaces its source's rows that overlap the export's time span; places are merged, keeping names
+already known. Tests: `pnpm test:logbook` (node:test, `logbook/tests/`), which import small fixture
+exports into throwaway local databases and check what's stored.
 
 ### Trip editor plugin (admin)
 
