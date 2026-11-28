@@ -1,0 +1,208 @@
+---
+/** The places I've been: a map of them all, what kinds they are, favourites and extremes. */
+import Bars from "../../../components/logbook/Bars.astro";
+import Figures from "../../../components/logbook/Figures.astro";
+import LogbookLayout from "../../../components/logbook/LogbookLayout.astro";
+import LogbookMap from "../../../components/logbook/LogbookMap.astro";
+import { formatNumber, statistics } from "../../../lib/logbook";
+
+const { totals, places } = statistics;
+const { furthest } = places;
+const compass = [
+	{ direction: "North", place: furthest.north },
+	{ direction: "East", place: furthest.east },
+	{ direction: "South", place: furthest.south },
+	{ direction: "West", place: furthest.west },
+];
+---
+
+<LogbookLayout
+	chapter="/travel/logbook/places/"
+	heading="Places"
+	description="Every named place I've been since 2013: what kinds they are, my favourites, and the furthest in each direction."
+>
+	<Fragment slot="lede">
+		<p>
+			{formatNumber(totals.places)} places in {formatNumber(totals.cities)} cities. Here are the{" "}
+			{formatNumber(places.public)} with a name: museums and pubs, stations and bus stops. Homes and the places I go
+			every week stay off the map.
+		</p>
+	</Fragment>
+
+	<Figures
+		label="Places in numbers"
+		figures={[
+			{ term: "Places", value: totals.places },
+			{ term: "Cities", value: totals.cities },
+			{ term: "Visits", value: totals.visits },
+		]}
+	/>
+
+	<section aria-labelledby="map">
+		<h2 id="map">Everywhere</h2>
+		<LogbookMap label="Map of places visited" layer="logbook_unique_places.geojson" kind="places" />
+		<p class="hint">Zoom in, and select a dot for its name.</p>
+	</section>
+
+	<section aria-labelledby="kinds">
+		<h2 id="kinds">What kind of places</h2>
+		<Bars
+			label="Places by kind"
+			items={places.kinds.map(({ label, places: count, types }) => ({
+				label,
+				value: count,
+				note: types.map((type) => `${type.label} ${formatNumber(type.places)}`).join(" · "),
+			}))}
+		/>
+	</section>
+
+	<section aria-labelledby="favourites">
+		<h2 id="favourites">Favourites</h2>
+		<p>The places I've been back to most, apart from stations, offices and errands.</p>
+		<ol class="favourites" aria-label="Most visited places">
+			{
+				places.favourites.map(({ name, where, visits }, rank) => (
+					<li data-reveal style={`--rank: ${rank}`}>
+						<span class="name">{name}</span>
+						<span class="where">{where}</span>
+						<span class="visits">{formatNumber(visits)} visits</span>
+					</li>
+				))
+			}
+		</ol>
+	</section>
+
+	<section aria-labelledby="furthest">
+		<h2 id="furthest">The ends of my earth</h2>
+		<p>The furthest places I've been in each direction.</p>
+		<dl class="compass" data-reveal>
+			{
+				compass.map(
+					({ direction, place }) =>
+						place && (
+							<div class={direction.toLowerCase()}>
+								<dt>{direction}</dt>
+								<dd>
+									<span class="name">{place.name}</span>
+									<span class="where">{place.where}</span>
+								</dd>
+							</div>
+						),
+				)
+			}
+		</dl>
+		<LogbookMap label="Map of the furthest places" layer="logbook_cardinal_places.geojson" kind="pins" />
+	</section>
+</LogbookLayout>
+
+<style>
+	.hint {
+		color: var(--color-muted);
+		font-size: 0.85em;
+	}
+
+	.favourites {
+		display: grid;
+		gap: 0.5em;
+		max-inline-size: 36em;
+		margin: 1.5em auto;
+		padding: 0;
+		list-style: none;
+		counter-reset: favourite;
+		text-align: start;
+
+		& li {
+			display: grid;
+			grid-template-columns: 2em 1fr auto;
+			column-gap: 0.75em;
+			padding-block: 0.5em;
+			border-block-end: 1px dotted var(--color-border);
+			counter-increment: favourite;
+			transition-delay: calc(var(--rank) * 60ms);
+
+			&::before {
+				content: counter(favourite);
+				grid-row: span 2;
+				color: var(--color-accent);
+				font-size: 1.4em;
+				line-height: 1.2;
+			}
+		}
+
+		& .name {
+			color: var(--color-text-strong);
+		}
+
+		& .where {
+			grid-column: 2;
+			color: var(--color-muted);
+			font-size: 0.9em;
+		}
+
+		& .visits {
+			grid-row: 1;
+			grid-column: 3;
+			color: var(--color-muted);
+			font-variant-numeric: tabular-nums;
+		}
+	}
+
+	/* North at the top, south at the bottom, west and east either side */
+	.compass {
+		display: grid;
+		grid-template-areas: "north" "east" "south" "west";
+		gap: 1em;
+		margin: 2em auto;
+		max-inline-size: 36em;
+
+		@media (min-width: 36em) {
+			grid-template-areas:
+				". north ."
+				"west . east"
+				". south .";
+			grid-template-columns: 1fr 1fr 1fr;
+		}
+
+		& > div {
+			display: grid;
+			gap: 0.2em;
+		}
+
+		& .north {
+			grid-area: north;
+		}
+
+		& .south {
+			grid-area: south;
+		}
+
+		& .east {
+			grid-area: east;
+		}
+
+		& .west {
+			grid-area: west;
+		}
+
+		& dt {
+			color: var(--color-accent);
+			font-size: 0.8em;
+			letter-spacing: 0.3em;
+			text-transform: uppercase;
+		}
+
+		& dd {
+			display: grid;
+			margin: 0;
+		}
+
+		& .name {
+			color: var(--color-text-strong);
+		}
+
+		& .where {
+			color: var(--color-muted);
+			font-size: 0.9em;
+		}
+	}
+</style>

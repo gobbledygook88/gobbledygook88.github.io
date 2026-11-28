@@ -52,7 +52,7 @@ Export Timeline data), run from `emdash/`:
     pnpm logbook update ~/Downloads/Timeline.json --database production
 
 then commit the regenerated `emdash/src/data/logbook-statistics.json` and
-`emdash/public/travel/logbook/*.geojson`. They deploy with the site. `update` runs three steps, which
+`emdash/public/travel/logbook/` (SVG maps and place layers). They deploy with the site. `update` runs three steps, which
 also run on their own (`pnpm logbook import|enrich|build`):
 
 1. **Import** the export (or the old Google Takeout folder, `Location History (Timeline)`, up to
@@ -63,7 +63,8 @@ also run on their own (`pnpm logbook import|enrich|build`):
    from the boundary files in `emdash/logbook/boundaries/`. The API key goes in `emdash/logbook/.env`
    (ignored by git) as `GOOGLE_MAPS_API_KEY=…`. Usage stays inside Google's free monthly allowance; if
    Google refuses more lookups (a quota), run it again later to carry on.
-3. **Build** the page's data. Counts include every place; the maps show only named places, never
-   homes, workplaces Google recognised, plain addresses, or anything within 30 m of those.
+3. **Build** the pages' data. Counts include every place; the maps show only named places, never
+   homes, workplaces Google recognised, plain addresses, places visited more than 50 times, or
+   anything within 30 m of those.
 
 Without `--database` it uses the local database that `wrangler dev` uses. `pnpm test:logbook` tests it.

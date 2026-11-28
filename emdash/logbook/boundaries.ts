@@ -9,6 +9,8 @@
  * - uk-counties.geojson: ONS counties and unitary authorities, December 2024
  * - london-boroughs.geojson: London's 32 boroughs and the City of London
  * - us-states.geojson: the 50 states, DC and Puerto Rico
+ * - cities.geojson: Natural Earth 1:50m populated places (v5.1.2), cut down
+ *   to a name, country code and population, for naming the ends of flights
  */
 import { readFile } from "node:fs/promises";
 import { type Area, type BoundaryFeature, areasFrom } from "../src/logbook/regions.ts";
@@ -29,14 +31,40 @@ async function readBoundary(file: string, nameProperty: string): Promise<Boundar
 	return { features, areas: areasFrom({ features }, nameProperty), nameProperty };
 }
 
+export interface City {
+	name: string;
+	/** ISO 3166-1 alpha-2 */
+	country: string;
+	population: number;
+	latitude: number;
+	longitude: number;
+}
+
+async function readCities(): Promise<City[]> {
+	const { features } = JSON.parse(await readFile(new URL("cities.geojson", FOLDER), "utf8"));
+	return features.map(
+		({
+			properties,
+			geometry,
+		}: { properties: { name: string; country: string; population: number }; geometry: { coordinates: number[] } }) => ({
+			name: properties.name,
+			country: properties.country,
+			population: properties.population,
+			longitude: geometry.coordinates[0],
+			latitude: geometry.coordinates[1],
+		}),
+	);
+}
+
 export async function readBoundaries() {
-	const [countries, ukCounties, londonBoroughs, usStates] = await Promise.all([
+	const [countries, ukCounties, londonBoroughs, usStates, cities] = await Promise.all([
 		readBoundary("countries.geojson", "code"),
 		readBoundary("uk-counties.geojson", "CTYUA24NM"),
 		readBoundary("london-boroughs.geojson", "name"),
 		readBoundary("us-states.geojson", "name"),
+		readCities(),
 	]);
-	return { countries, ukCounties, londonBoroughs, usStates };
+	return { countries, ukCounties, londonBoroughs, usStates, cities };
 }
 
 export type Boundaries = Awaited<ReturnType<typeof readBoundaries>>;

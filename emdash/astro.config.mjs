@@ -28,7 +28,12 @@ export default defineConfig({
 		"/walks/[slug]": cached("walks"),
 		"/travel": cached("travel"),
 		"/travel/[slug]": cached("travel"),
+		// The logbook is static data, redeployed with the site
 		"/travel/logbook": cached(),
+		"/travel/logbook/journeys": cached(),
+		"/travel/logbook/places": cached(),
+		"/travel/logbook/years": cached(),
+		"/travel/logbook/regions": cached(),
 	},
 	image: {
 		layout: "constrained",

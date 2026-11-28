@@ -1,0 +1,391 @@
+---
+/**
+ * The shell of every logbook page: its chapter navigation, heading and lede,
+ * a way on to the next chapter, and the styles and motion all chapters share
+ * (numbers that count up, bars that grow, maps that draw in as they're
+ * reached, and a page transition between chapters). Motion is left out for
+ * readers who ask for less of it.
+ */
+import SiteLayout from "../../layouts/SiteLayout.astro";
+import { CHAPTERS } from "../../lib/logbook";
+
+interface Props {
+	/** The chapter's href in CHAPTERS */
+	chapter: string;
+	heading: string;
+	description: string;
+}
+
+const { chapter, heading, description } = Astro.props;
+const index = CHAPTERS.findIndex(({ href }) => href === chapter);
+const current = CHAPTERS[index];
+const next = CHAPTERS[(index + 1) % CHAPTERS.length];
+const title = index === 0 ? "Logbook" : `${current.title}: Logbook`;
+---
+
+<SiteLayout title={title} description={description}>
+	<div class="logbook">
+		<nav class="chapters" aria-label="Logbook chapters">
+			<ol>
+				{
+					CHAPTERS.map(({ href, title: chapterTitle }) => (
+						<li>
+							<a href={href} aria-current={href === chapter ? "page" : undefined}>
+								{chapterTitle}
+							</a>
+						</li>
+					))
+				}
+			</ol>
+		</nav>
+
+		<header class="chapter-header">
+			<p class="kicker">Logbook</p>
+			<h1>{heading}</h1>
+			<div class="lede"><slot name="lede" /></div>
+		</header>
+
+		<slot />
+
+		<nav class="next-chapter" aria-label="Next chapter">
+			<a href={next.href} data-reveal>
+				<span class="next-label">{index === CHAPTERS.length - 1 ? "Back to the start" : "Next"}</span>
+				<span class="next-title">{next.title}</span>
+				<span class="next-teaser">{next.teaser}</span>
+			</a>
+		</nav>
+	</div>
+</SiteLayout>
+
+<script>
+	import { startLogbook } from "../../scripts/logbook";
+
+	startLogbook(document.querySelector<HTMLElement>(".logbook"));
+</script>
+
+<style is:global>
+	/* Chapters cross-fade into each other (where the browser supports it) */
+	@media (prefers-reduced-motion: no-preference) {
+		@view-transition {
+			navigation: auto;
+		}
+
+		::view-transition-old(root) {
+			animation: 160ms ease-in both logbook-leave;
+		}
+
+		::view-transition-new(root) {
+			animation: 320ms ease-out both logbook-arrive;
+		}
+	}
+
+	@keyframes logbook-leave {
+		to {
+			opacity: 0;
+		}
+	}
+
+	@keyframes logbook-arrive {
+		from {
+			opacity: 0;
+			translate: 0 0.75rem;
+		}
+	}
+
+	.logbook {
+		--logbook-width: 56em;
+		--paper: var(--color-background);
+		--ink: var(--color-text);
+		--ink-faint: #d8d4cc;
+		--land: #f6f4ef;
+		--visited: var(--color-accent);
+
+		inline-size: min(var(--logbook-width), 100% - 2 * var(--logbook-gutter, 1em));
+		margin: 1em auto 3em;
+
+		@media (min-width: 40em) {
+			--logbook-gutter: 2em;
+		}
+
+		/* Prose stays at the site's reading width, centred like the rest of the site */
+		& :is(p, .prose) {
+			max-inline-size: var(--content-width);
+			margin-inline: auto;
+		}
+
+		& h2 {
+			margin-block: 2.5em 0.75em;
+			color: var(--color-text-strong);
+			font-size: 1.1em;
+			letter-spacing: var(--tracking-wide);
+			text-transform: uppercase;
+		}
+
+		& section {
+			margin-block: 3em;
+		}
+
+		/* Things that appear as they're scrolled to; hidden only once the script runs */
+		&.has-motion [data-reveal] {
+			transition:
+				opacity 600ms ease-out,
+				translate 600ms ease-out;
+
+			&:not(.is-revealed) {
+				opacity: 0;
+				translate: 0 1.25rem;
+			}
+		}
+	}
+
+	/* Big numbers with a small caption, in a wrapping row */
+	.logbook .figures {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(9em, 1fr));
+		gap: 1.5em 1em;
+		margin: 2em 0;
+		padding: 0;
+
+		& > div {
+			display: flex;
+			flex-direction: column-reverse;
+			gap: 0.25em;
+		}
+
+		& dt {
+			color: var(--color-muted);
+			font-size: 0.8em;
+			letter-spacing: var(--tracking-wide);
+			text-transform: uppercase;
+		}
+
+		& dd {
+			margin: 0;
+			color: var(--color-text-strong);
+			font-size: 2.4em;
+			font-variant-numeric: tabular-nums;
+			line-height: 1.1;
+		}
+	}
+
+	/* Bars that grow from the left when revealed */
+	.logbook .bars {
+		display: grid;
+		gap: 0.6em;
+		margin: 1.5em auto;
+		max-inline-size: 40em;
+		padding: 0;
+		list-style: none;
+		text-align: start;
+
+		& li {
+			display: grid;
+			grid-template-columns: 1fr auto;
+			column-gap: 1em;
+		}
+
+		& .bar-value {
+			color: var(--color-text-strong);
+			font-variant-numeric: tabular-nums;
+		}
+
+		& .bar-note {
+			grid-column: 1 / -1;
+			color: var(--color-muted);
+			font-size: 0.85em;
+		}
+
+		& .bar {
+			grid-column: 1 / -1;
+			block-size: 0.5em;
+			margin-block-start: 0.2em;
+			background: linear-gradient(var(--visited), var(--visited)) no-repeat 0 / calc(var(--share) * 100%) 100%,
+				var(--ink-faint);
+			border-radius: 0.25em;
+			transform-origin: left;
+			transition: transform 900ms cubic-bezier(0.2, 0.7, 0.2, 1);
+		}
+	}
+
+	.logbook.has-motion .bars:not(.is-revealed) .bar {
+		transform: scaleX(0);
+	}
+
+	/* Ink maps drawn from the SVG files in public/travel/logbook/ */
+	.logbook .svg-map {
+		margin: 1.5em 0;
+
+		& .svg-map-canvas {
+			inline-size: 100%;
+		}
+
+		& svg {
+			display: block;
+			inline-size: 100%;
+			block-size: auto;
+			overflow: visible;
+		}
+
+		& .areas path {
+			fill: var(--land);
+			stroke: var(--ink);
+			stroke-width: 0.4;
+			stroke-linejoin: round;
+			transition:
+				fill 500ms ease-out,
+				fill-opacity 500ms ease-out;
+		}
+
+		& .areas .visited {
+			fill: var(--visited);
+			fill-opacity: 0.7;
+		}
+
+		& .areas .visited:hover {
+			fill-opacity: 1;
+		}
+
+		& .dot {
+			stroke: var(--paper);
+			stroke-width: 1;
+		}
+
+		/* A country not yet visited by the year chosen */
+		& .areas .visited.later {
+			fill: var(--land);
+		}
+
+		& .dot.later {
+			opacity: 0;
+		}
+
+		& .flights {
+			display: none;
+		}
+
+		/* The world, quieter, with the flights drawn over it */
+		&[data-variant="flights"] {
+			& .areas .visited {
+				fill-opacity: 0.25;
+			}
+
+			& .flights {
+				display: block;
+			}
+
+			& .flight {
+				fill: none;
+				stroke: var(--visited);
+				stroke-width: 1.2;
+				stroke-linecap: round;
+				opacity: 0.8;
+			}
+		}
+
+		& figcaption {
+			margin-block-start: 0.75em;
+			color: var(--color-muted);
+			font-size: 0.85em;
+			text-align: center;
+		}
+	}
+
+	/* Chapter navigation: small caps along the top, wrapping on phones */
+	.logbook .chapters ol {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 0.25em 1.25em;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		font-size: 0.8em;
+		letter-spacing: var(--tracking-wide);
+		text-transform: uppercase;
+		view-transition-name: logbook-chapters;
+
+		& a {
+			display: inline-block;
+			padding-block: 0.4em;
+			border-block-end: 2px solid transparent;
+			color: var(--color-muted);
+		}
+
+		& a:hover,
+		& a[aria-current="page"] {
+			color: var(--color-text-strong);
+		}
+
+		& a[aria-current="page"] {
+			border-block-end-color: var(--visited);
+		}
+	}
+
+	.logbook .chapter-header {
+		margin-block: 3em 2em;
+
+		& .kicker {
+			margin-block: 0;
+			color: var(--visited);
+			font-size: 0.8em;
+			letter-spacing: 0.3em;
+			text-transform: uppercase;
+		}
+
+		& h1 {
+			margin-block: 0.2em 0.6em;
+			color: var(--color-text-strong);
+			font-size: clamp(2em, 7vw, 3em);
+			line-height: 1.1;
+			view-transition-name: logbook-title;
+		}
+
+		& .lede p {
+			color: var(--color-text);
+			font-size: 1.1em;
+			text-align: center;
+		}
+	}
+
+	.logbook .next-chapter {
+		margin-block-start: 4em;
+
+		& a {
+			display: grid;
+			gap: 0.3em;
+			padding: 2em 1em;
+			border-block: 1px solid var(--color-border);
+		}
+
+		& .next-label {
+			color: var(--visited);
+			font-size: 0.8em;
+			letter-spacing: 0.3em;
+			text-transform: uppercase;
+		}
+
+		& .next-title {
+			color: var(--color-text-strong);
+			font-size: 1.6em;
+		}
+
+		& .next-teaser {
+			color: var(--color-muted);
+		}
+
+		& a:hover .next-title {
+			text-decoration: underline;
+			text-decoration-color: var(--visited);
+			text-underline-offset: 0.2em;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.logbook *,
+		.logbook *::before,
+		.logbook *::after {
+			transition: none !important;
+			animation: none !important;
+		}
+	}
+</style>

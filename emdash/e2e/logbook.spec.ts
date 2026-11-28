@@ -1,120 +1,280 @@
 import { readFileSync } from "node:fs";
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { stubExternalAssets } from "./support/network";
 
 // The logbook shows real data: regenerate it with `pnpm logbook update`
-const stats = JSON.parse(
-	readFileSync(new URL("../src/data/logbook-statistics.json", import.meta.url), "utf8"),
-);
+const stats = JSON.parse(readFileSync(new URL("../src/data/logbook-statistics.json", import.meta.url), "utf8"));
+const format = (value: number) => value.toLocaleString("en-GB");
+const lastYear = Number(stats.coverage.to.slice(0, 4));
+
+const CHAPTERS = [
+	{ path: "/travel/logbook/", heading: "Where I've been", nav: "Overview" },
+	{ path: "/travel/logbook/journeys/", heading: "Journeys", nav: "Journeys" },
+	{ path: "/travel/logbook/places/", heading: "Places", nav: "Places" },
+	{ path: "/travel/logbook/years/", heading: "Year by year", nav: "Year by year" },
+	{ path: "/travel/logbook/regions/", heading: "Closer to home", nav: "Closer to home" },
+];
+
+/** The names of the areas a loaded SVG map marks as visited, once each */
+const visitedOn = (page: Page, map: string) =>
+	page
+		.getByRole("figure", { name: map })
+		.locator(".visited")
+		.evaluateAll(
+			(areas) =>
+				// A tiny area also has a dot drawn over it: count each area once, by its code or name
+				new Set(areas.map((area) => area.getAttribute("data-code") ?? area.querySelector("title")?.textContent).filter(Boolean))
+					.size,
+		);
 
 test.describe("Logbook", () => {
 	test.beforeEach(async ({ page }) => {
 		await stubExternalAssets(page);
 	});
 
-	test("is linked from the travel page", async ({ page }) => {
-		await page.goto("/travel/");
-		await page.getByRole("link", { name: "Logbook" }).click();
+	test.describe("overview", () => {
+		test("is linked from the travel page", async ({ page }) => {
+			await page.goto("/travel/");
+			await page.getByRole("link", { name: "Logbook" }).click();
 
-		await expect(page).toHaveURL("/travel/logbook/");
-		await expect(page).toHaveTitle("Logbook — Biscuit Crumbs");
-		await expect(page.getByRole("heading", { level: 2, name: "Countries" })).toBeVisible();
-	});
-
-	test("counts the continents, countries and cities visited", async ({ page }) => {
-		await page.goto("/travel/logbook/");
-
-		const totals = page.getByRole("region", { name: "Countries" });
-		await expect(totals.getByRole("term")).toHaveText([
-			"Continents",
-			"Countries",
-			"Cities",
-			...Object.keys(stats.num_countries_per_continent),
-		]);
-		await expect(totals.getByRole("definition").first()).toHaveText(String(stats.num_continents));
-		await expect(totals.getByRole("definition").nth(1)).toHaveText(String(stats.num_countries));
-		await expect(totals.getByRole("definition").nth(2)).toHaveText(String(stats.num_cities));
-		const europe = Object.keys(stats.num_countries_per_continent).indexOf("Europe");
-		await expect(totals.getByRole("definition").nth(3 + europe)).toHaveText(
-			`${stats.num_countries_per_continent.Europe} / 44`,
-		);
-	});
-
-	test("names the furthest places in each direction", async ({ page }) => {
-		await page.goto("/travel/logbook/");
-
-		const places = page.getByRole("region", { name: "Places" });
-		for (const name of [
-			stats.most_northern_place,
-			stats.most_southern_place,
-			stats.most_western_place,
-			stats.most_eastern_place,
-		]) {
-			await expect(places.getByRole("definition").filter({ hasText: name })).toHaveCount(1);
-		}
-	});
-
-	test("shows a place's name when its marker is selected", async ({ page }) => {
-		await page.goto("/travel/logbook/");
-
-		const map = page.getByRole("region", { name: "Map of the furthest places" });
-		await map.scrollIntoViewIfNeeded();
-		// Markers that open a pop-up are buttons (keyboard-focusable). The northern
-		// place stands alone at world zoom; the southern and eastern are both in NZ.
-		await map.getByRole("button", { name: stats.most_northern_place }).click();
-
-		await expect(map.locator(".leaflet-popup-content")).toHaveText(stats.most_northern_place);
-	});
-
-	test("draws every map", async ({ page }) => {
-		await page.goto("/travel/logbook/");
-
-		for (const name of ["countries", "USA states", "UK counties", "London boroughs"]) {
-			const map = page.getByRole("region", { name: `Map of ${name} visited` });
-			await map.scrollIntoViewIfNeeded();
-			await expect(map.locator("path.visited").first()).toBeVisible();
-		}
-		const places = page.getByRole("region", { name: "Map of places visited" });
-		await places.scrollIntoViewIfNeeded();
-		// Thousands of places are drawn on one canvas rather than as separate markers
-		await expect(places.locator("canvas")).toBeVisible();
-	});
-
-	test("downloads each map's data only when the reader scrolls to it", async ({ page }) => {
-		const layers: string[] = [];
-		page.on("request", (request) => {
-			if (request.url().endsWith(".geojson")) layers.push(new URL(request.url()).pathname);
+			await expect(page).toHaveURL("/travel/logbook/");
+			await expect(page).toHaveTitle("Logbook — Biscuit Crumbs");
+			await expect(page.getByRole("heading", { level: 1, name: "Where I've been" })).toBeVisible();
 		});
 
-		await page.goto("/travel/logbook/");
-		await expect.poll(() => layers).toContain("/travel/logbook/logbook_countries.geojson");
-		expect(layers).not.toContain("/travel/logbook/logbook_london_boroughs.geojson");
+		test("counts the countries, continents, cities, places and distance", async ({ page }) => {
+			await page.goto("/travel/logbook/");
 
-		await page.getByRole("region", { name: "Map of London boroughs visited" }).scrollIntoViewIfNeeded();
-		await expect.poll(() => layers).toContain("/travel/logbook/logbook_london_boroughs.geojson");
+			const numbers = page.getByLabel("In numbers");
+			await expect(numbers.getByRole("term")).toHaveText(["Countries", "Continents", "Cities", "Places", "Travelled"]);
+			await expect(numbers.getByRole("definition")).toHaveText([
+				format(stats.totals.countries),
+				format(stats.totals.continents),
+				format(stats.totals.cities),
+				format(stats.totals.places),
+				`${format(stats.totals.kilometres)}km`,
+			]);
+		});
+
+		test("colours in every country visited on the world map", async ({ page }) => {
+			await page.goto("/travel/logbook/");
+
+			const map = page.getByRole("figure", { name: "Map of countries visited" });
+			await map.scrollIntoViewIfNeeded();
+			await expect(map.locator("svg")).toBeVisible();
+			expect(await visitedOn(page, "Map of countries visited")).toBe(stats.totals.countries);
+		});
+
+		test.describe("for readers who prefer less motion", () => {
+			test.use({ reducedMotion: "reduce" });
+
+			test("shows the countries visited by any year chosen", async ({ page }) => {
+				const year = Number(stats.countries[1].first_visit.slice(0, 4));
+				const byThen = stats.countries.filter(({ first_visit }: { first_visit: string }) => Number(first_visit.slice(0, 4)) <= year);
+				await page.goto("/travel/logbook/");
+
+				const slider = page.getByRole("slider", { name: "Year" });
+				await slider.scrollIntoViewIfNeeded();
+				await expect(page.getByRole("status")).toHaveText(`By ${lastYear}: ${stats.totals.countries} countries`);
+				await slider.fill(String(year));
+
+				await expect(page.getByRole("status")).toHaveText(`By ${year}: ${byThen.length} ${byThen.length === 1 ? "country" : "countries"}`);
+				const shown = await page
+					.locator(".visited[data-code]:not(.later)")
+					.evaluateAll((areas) => new Set(areas.map((area) => area.getAttribute("data-code"))).size);
+				expect(shown).toBe(byThen.length);
+			});
+		});
+
+		test("plays through the years from the first", async ({ page }) => {
+			await page.goto("/travel/logbook/");
+			await page.getByRole("slider", { name: "Year" }).scrollIntoViewIfNeeded();
+			await page.getByRole("button", { name: "Pause" }).or(page.getByRole("button", { name: "Play" })).first().waitFor();
+
+			// It plays once by itself when first seen; it ends on the latest year
+			await expect(page.getByRole("status")).toHaveText(`By ${lastYear}: ${stats.totals.countries} countries`, {
+				timeout: 20_000,
+			});
+			await page.getByRole("button", { name: "Play" }).click();
+			await expect(page.getByRole("status")).toHaveText(new RegExp(`^By ${stats.coverage.from.slice(0, 4)}:`));
+		});
+
+		test("shows how many countries I've visited on each continent", async ({ page }) => {
+			await page.goto("/travel/logbook/");
+
+			const europe = stats.continents.find(({ name }: { name: string }) => name === "Europe");
+			await expect(page.getByLabel("Countries visited on each continent").getByRole("listitem").filter({ hasText: "Europe" })).toContainText(
+				`${europe.countries.length} of 44`,
+			);
+		});
+
+		test("lists the countries in the order I first visited them", async ({ page }) => {
+			await page.goto("/travel/logbook/");
+
+			const firstVisits = page.getByRole("list", { name: "Countries in the order I first visited them" });
+			await expect(firstVisits.getByRole("listitem").first()).toContainText(stats.countries[0].name);
+		});
 	});
 
-	test("reports progress on states, counties and boroughs", async ({ page }) => {
-		await page.goto("/travel/logbook/");
+	test("leads from one chapter to the next, and back to the start", async ({ page }) => {
+		await page.goto(CHAPTERS[0].path);
 
-		await expect(page.getByText(`I have visited ${stats.num_usa_states} out of 50 states.`)).toBeVisible();
-		await expect(
-			page.getByText(`I have visited ${stats.num_uk_counties} out of 218 counties and unitary authorities.`),
-		).toBeVisible();
-		await expect(
-			page.getByText(
-				`I have visited ${stats.num_london_boroughs} out of 32 London boroughs, and the City of London.`,
-			),
-		).toBeVisible();
+		for (const chapter of [...CHAPTERS.slice(1), CHAPTERS[0]]) {
+			await page.getByRole("navigation", { name: "Next chapter" }).getByRole("link").click();
+			await expect(page).toHaveURL(chapter.path);
+			await expect(page.getByRole("heading", { level: 1, name: chapter.heading })).toBeVisible();
+		}
 	});
 
-	test("fits narrow screens without sideways scrolling", async ({ page }) => {
-		await page.setViewportSize({ width: 360, height: 740 });
+	test("has every chapter a tap away, with the current one marked", async ({ page }) => {
 		await page.goto("/travel/logbook/");
 
-		const overflow = await page.evaluate(
-			() => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-		);
-		expect(overflow).toBeLessThanOrEqual(0);
+		const chapters = page.getByRole("navigation", { name: "Logbook chapters" });
+		await chapters.getByRole("link", { name: "Year by year" }).click();
+
+		await expect(page).toHaveURL("/travel/logbook/years/");
+		await expect(page).toHaveTitle("Year by year: Logbook — Biscuit Crumbs");
+		await expect(chapters.getByRole("link", { name: "Year by year" })).toHaveAttribute("aria-current", "page");
 	});
+
+	test.describe("journeys", () => {
+		test("adds up the distance travelled, and how", async ({ page }) => {
+			await page.goto("/travel/logbook/journeys/");
+
+			await expect(page.getByText(`adds up to ${format(stats.totals.kilometres)} km`)).toBeVisible();
+			const modes = page.getByRole("list", { name: "Distance by way of travelling" }).getByRole("listitem");
+			await expect(modes.first()).toContainText(stats.journeys.modes[0].label);
+			await expect(modes.first()).toContainText(`${format(stats.journeys.modes[0].kilometres)} km`);
+		});
+
+		test("draws every flight on the world map", async ({ page }) => {
+			await page.goto("/travel/logbook/journeys/");
+
+			const map = page.getByRole("figure", { name: "Map of flights" });
+			await map.scrollIntoViewIfNeeded();
+			await expect(map.locator(".flight")).toHaveCount(stats.totals.flights);
+		});
+
+		test("names the longest flights", async ({ page }) => {
+			await page.goto("/travel/logbook/journeys/");
+
+			const [longest] = stats.journeys.longest_flights;
+			await expect(page.getByRole("list", { name: "The longest flights" }).getByRole("listitem").first()).toContainText(
+				`${longest.from} → ${longest.to}`,
+			);
+		});
+	});
+
+	test.describe("places", () => {
+		test("maps thousands of places on one canvas", async ({ page }) => {
+			await page.goto("/travel/logbook/places/");
+
+			const map = page.getByRole("region", { name: "Map of places visited" });
+			await map.scrollIntoViewIfNeeded();
+			await expect(map.locator("canvas")).toBeVisible();
+		});
+
+		test("groups the places by kind, and names the favourites", async ({ page }) => {
+			await page.goto("/travel/logbook/places/");
+
+			await expect(page.getByRole("list", { name: "Places by kind" }).getByRole("listitem").first()).toContainText(
+				stats.places.kinds[0].label,
+			);
+			await expect(page.getByRole("list", { name: "Most visited places" }).getByRole("listitem").first()).toContainText(
+				stats.places.favourites[0].name,
+			);
+		});
+
+		test("names the furthest places in each direction", async ({ page }) => {
+			await page.goto("/travel/logbook/places/");
+
+			for (const direction of ["North", "East", "South", "West"]) {
+				const place = stats.places.furthest[direction.toLowerCase()];
+				await expect(page.getByRole("term").filter({ hasText: direction })).toBeVisible();
+				await expect(page.getByRole("definition").filter({ hasText: place.name })).toBeVisible();
+			}
+		});
+
+		test("shows a place's name when its marker is selected", async ({ page }) => {
+			await page.goto("/travel/logbook/places/");
+
+			const map = page.getByRole("region", { name: "Map of the furthest places" });
+			await map.scrollIntoViewIfNeeded();
+			// The northern place stands alone at world zoom; the southern and eastern are both in New Zealand
+			await map.getByRole("button", { name: stats.places.furthest.north.name }).click();
+
+			await expect(map.locator(".leaflet-popup-content")).toHaveText(stats.places.furthest.north.name);
+		});
+	});
+
+	test.describe("year by year", () => {
+		test("has a row for every year, newest first, with its months", async ({ page }) => {
+			await page.goto("/travel/logbook/years/");
+
+			const years = page.getByRole("article");
+			await expect(years).toHaveCount(stats.years.length);
+			await expect(years.first().getByRole("heading")).toHaveText(String(lastYear));
+			await expect(years.first().getByRole("list", { name: `Visits each month of ${lastYear}` }).getByRole("listitem")).toHaveCount(12);
+		});
+
+		test("marks the months with no record", async ({ page }) => {
+			const [gap] = stats.coverage.gaps;
+			await page.goto("/travel/logbook/years/");
+
+			const year = page.getByRole("article").filter({ has: page.getByRole("heading", { name: gap.from.slice(0, 4) }) });
+			const month = new Date(`${gap.from}-01T00:00:00Z`).toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" });
+			await expect(year.getByText(`${month}: no record`)).toBeAttached();
+		});
+	});
+
+	test.describe("closer to home", () => {
+		test("counts and maps the UK counties, London boroughs and US states", async ({ page }) => {
+			await page.goto("/travel/logbook/regions/");
+
+			await expect(
+				page.getByText(`I have visited ${stats.regions.uk_counties.length} out of 218 counties and unitary authorities.`),
+			).toBeVisible();
+			await expect(
+				page.getByText(
+					`I have visited ${stats.regions.london_boroughs.length} out of 32 London boroughs${stats.regions.city_of_london ? ", and the City of London" : ""}.`,
+				),
+			).toBeVisible();
+			await expect(page.getByText(`I have visited ${stats.regions.us_states.length} out of 50 states.`)).toBeVisible();
+
+			for (const [map, visited] of [
+				["Map of UK counties visited", stats.regions.uk_counties.length],
+				["Map of US states visited", stats.regions.us_states.length],
+			] as const) {
+				await page.getByRole("figure", { name: map }).scrollIntoViewIfNeeded();
+				await expect(page.getByRole("figure", { name: map }).locator("svg")).toBeVisible();
+				expect(await visitedOn(page, map)).toBe(visited);
+			}
+		});
+
+		test("downloads each map only when the reader scrolls to it", async ({ page }) => {
+			const maps: string[] = [];
+			page.on("request", (request) => {
+				if (request.url().endsWith(".svg")) maps.push(new URL(request.url()).pathname);
+			});
+
+			await page.goto("/travel/logbook/regions/");
+			await expect.poll(() => maps).toContain("/travel/logbook/uk-counties.svg");
+			expect(maps).not.toContain("/travel/logbook/us-states.svg");
+
+			await page.getByRole("figure", { name: "Map of US states visited" }).scrollIntoViewIfNeeded();
+			await expect.poll(() => maps).toContain("/travel/logbook/us-states.svg");
+		});
+	});
+
+	for (const chapter of CHAPTERS) {
+		test(`fits narrow screens without sideways scrolling: ${chapter.nav}`, async ({ page }) => {
+			await page.setViewportSize({ width: 360, height: 740 });
+			await page.goto(chapter.path);
+
+			const overflow = await page.evaluate(
+				() => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+			);
+			expect(overflow).toBeLessThanOrEqual(0);
+		});
+	}
 });

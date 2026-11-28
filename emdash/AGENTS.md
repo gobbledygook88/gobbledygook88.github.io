@@ -60,7 +60,7 @@ and progress log live outside git in `.context/emdash-migration-plan.md` at the 
 | Blog post | `/blog/[slug]/` | `PostBody.astro`: Portable Text with `CodeBlock` (plain `<pre><code>` from the server; `scripts/code-highlighter.ts` colours it in the browser with highlight.js, Solarized Light, loaded only on pages with code) and `MathFormula` (`math` objects with a `latex` string, inline or block; KaTeX to MathML in `src/lib/math.ts`) |
 | Walks / Travel | `/walks/`, `/travel/` | Newest first (`EntryList.astro`); travel starts with a Logbook link |
 | Walk / trip | `/walks/[slug]/`, `/travel/[slug]/` | `components/trip/TripPage.astro`: sticky map (`RouteMap` + `scripts/route-map.ts`, Leaflet bundled, OpenStreetMap tiles), headline video, route summary, then the story and `Waypoint`s. Hovering/tapping a waypoint with coordinates moves the map marker |
-| Logbook | `/travel/logbook/` | Static data, not CMS content: statistics in `src/data/logbook-statistics.json` and map layers in `public/travel/logbook/*.geojson`, built from the location history by `pnpm logbook build` (see "Logbook location history"). Maps load when scrolled to (`scripts/logbook-map.ts`); thousands of places draw on one canvas |
+| Logbook | `/travel/logbook/` and `journeys/`, `places/`, `years/`, `regions/` | Five chapters (`src/pages/travel/logbook/`) sharing `components/logbook/LogbookLayout.astro`: chapter nav, next-chapter link, cross-document view transitions, and the shared styles. Static data, not CMS content: `src/lib/logbook.ts` reads `src/data/logbook-statistics.json`; ink SVG maps (`public/travel/logbook/*.svg`, inlined by `SvgMap.astro` when scrolled near) and Leaflet layers for the zoomable places maps (`*.geojson`, `LogbookMap.astro`), all built by `pnpm logbook build`. `scripts/logbook.ts` reveals sections, counts numbers up, plays the world map year by year (with a slider) and draws flights; the server renders the final state, and motion is off for `prefers-reduced-motion` |
 
 URLs must match the old site (`/<section>/<slug>/`, as set in each collection's `urlPattern`). The template's blog pages, styles and Inter/JetBrains fonts were removed.
 
@@ -85,11 +85,14 @@ already known. `pnpm logbook enrich` (`logbook/enrich.ts`) looks up places not y
 name (a "Pro" field) only when it's missing. It then assigns `uk_county`, `london_borough` and
 `us_state` to every place by point-in-polygon (`src/logbook/regions.ts`, boundaries in
 `logbook/boundaries/`, described in `logbook/boundaries.ts`), using the nearest area within 10 km for
-places just off a coast in that country. `pnpm logbook build` (`logbook/build.ts`) writes the page's
-statistics and map layers (`--site` to write elsewhere). Counts use every place visited; countries come
-from Google, or from Natural Earth boundaries for places Google no longer knows (Hong Kong counts as its
-own country). Only "public" places are mapped or named: with a name, no `semantic_type`, not only
-address types (`premise`, `street_address`…), and over 30 m from any private place. `pnpm logbook update
+places just off a coast in that country. `pnpm logbook build` (`logbook/build.ts`, `logbook/page-data/`)
+writes the pages' statistics, SVG maps and place layers (`--site` to write elsewhere). Counts use every
+place visited; countries come from Google, or from Natural Earth boundaries for places Google no longer
+knows (Hong Kong counts as its own country). Journeys too fast or long for their mode count as unknown,
+and long fast ones as flights (`likelyMode` in `page-data/history.ts`); flight ends are named after the
+biggest Natural Earth city nearby in the same country. Only "public" places are mapped or named
+(`page-data/public-places.ts`): with a name, no `semantic_type`, not only address types (`premise`,
+`street_address`…), visited at most 50 times, and over 30 m from any private place. `pnpm logbook update
 [<export>...]` runs import, enrich and build in turn.
 Tests: `pnpm test:logbook` (node:test, `logbook/tests/`), which import small fixture exports into
 throwaway local databases and check what's stored; `enrich` runs against a fake Google Places

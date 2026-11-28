@@ -1,0 +1,100 @@
+---
+/** Collecting areas: UK counties, London boroughs and US states. */
+import Bars from "../../../components/logbook/Bars.astro";
+import LogbookLayout from "../../../components/logbook/LogbookLayout.astro";
+import SvgMap from "../../../components/logbook/SvgMap.astro";
+import { LONDON_BOROUGHS, UK_COUNTIES, US_STATES, statistics } from "../../../lib/logbook";
+
+const { regions } = statistics;
+const areas = [
+	{
+		id: "uk",
+		heading: "United Kingdom",
+		map: "uk-counties" as const,
+		label: "Map of UK counties visited",
+		caption: "Counties and unitary authorities, as the ONS draws them",
+		sentence: `I have visited ${regions.uk_counties.length} out of ${UK_COUNTIES} counties and unitary authorities.`,
+		names: regions.uk_counties,
+	},
+	{
+		id: "london",
+		heading: "London",
+		map: "london-boroughs" as const,
+		label: "Map of London boroughs visited",
+		caption: "London's boroughs and the City",
+		sentence: `I have visited ${regions.london_boroughs.length} out of ${LONDON_BOROUGHS} London boroughs${
+			regions.city_of_london ? ", and the City of London" : ""
+		}.`,
+		names: regions.london_boroughs,
+	},
+	{
+		id: "usa",
+		heading: "United States",
+		map: "us-states" as const,
+		label: "Map of US states visited",
+		caption: "The lower 48 states",
+		sentence: `I have visited ${regions.us_states.length} out of ${US_STATES} states.`,
+		names: regions.us_states,
+	},
+];
+---
+
+<LogbookLayout
+	chapter="/travel/logbook/regions/"
+	heading="Closer to home"
+	description="The UK counties, London boroughs and US states I've visited."
+>
+	<Fragment slot="lede">
+		<p>Countries are the big prize, but there's satisfaction in colouring in the smaller pieces too.</p>
+	</Fragment>
+
+	<Bars
+		label="Areas visited"
+		items={[
+			{ label: "UK counties", value: regions.uk_counties.length, outOf: UK_COUNTIES },
+			{ label: "London boroughs", value: regions.london_boroughs.length, outOf: LONDON_BOROUGHS },
+			{ label: "US states", value: regions.us_states.length, outOf: US_STATES },
+		]}
+	/>
+
+	{
+		areas.map(({ id, heading, map, label, caption, sentence, names }) => (
+			<section aria-labelledby={id}>
+				<h2 id={id}>{heading}</h2>
+				<p>{sentence}</p>
+				<div class="area-map">
+					<SvgMap name={map} label={label}>
+						{caption}
+					</SvgMap>
+				</div>
+				<details>
+					<summary>Which ones</summary>
+					<p class="names">{names.join(", ")}</p>
+				</details>
+			</section>
+		))
+	}
+</LogbookLayout>
+
+<style>
+	/* Keep the tall UK map from filling a whole screen */
+	.area-map {
+		max-inline-size: 30em;
+		margin-inline: auto;
+	}
+
+	details {
+		max-inline-size: var(--content-width);
+		margin-inline: auto;
+		color: var(--color-muted);
+
+		& summary {
+			cursor: pointer;
+		}
+	}
+
+	.names {
+		color: var(--color-text);
+		font-size: 0.9em;
+	}
+</style>

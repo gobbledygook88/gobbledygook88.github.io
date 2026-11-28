@@ -1,0 +1,33 @@
+---
+/** A row of headline numbers that count up when they're first seen */
+import { formatNumber } from "../../lib/logbook";
+
+interface Props {
+	label: string;
+	figures: { term: string; value: number; suffix?: string }[];
+}
+
+const { label, figures } = Astro.props;
+---
+
+<dl class="figures" aria-label={label} data-reveal>
+	{
+		figures.map(({ term, value, suffix }) => (
+			<div>
+				<dt>{term}</dt>
+				<dd>
+					<span data-count={value}>{formatNumber(value)}</span>
+					{suffix && <span class="suffix">{suffix}</span>}
+				</dd>
+			</div>
+		))
+	}
+</dl>
+
+<style>
+	.suffix {
+		margin-inline-start: 0.15em;
+		color: var(--color-muted);
+		font-size: 0.45em;
+	}
+</style>

@@ -1,0 +1,259 @@
+---
+/** How far I've travelled, and how: by mode, by air, on foot. */
+import Bars from "../../../components/logbook/Bars.astro";
+import Figures from "../../../components/logbook/Figures.astro";
+import LogbookLayout from "../../../components/logbook/LogbookLayout.astro";
+import SvgMap from "../../../components/logbook/SvgMap.astro";
+import { formatDate, formatMonth, formatNumber, statistics } from "../../../lib/logbook";
+
+const { totals, journeys } = statistics;
+/** Ways of travelling too rare for a bar of their own go together under "Other" */
+const SMALLEST_MODE_KM = 100;
+const modes = journeys.modes.filter(({ kilometres }) => kilometres >= SMALLEST_MODE_KM);
+const rare = journeys.modes.filter(({ kilometres }) => kilometres < SMALLEST_MODE_KM);
+const flying = journeys.modes.find(({ mode }) => mode === "flight");
+const walking = journeys.modes.find(({ mode }) => mode === "walking");
+const fullLaps = Math.floor(journeys.earth_laps);
+const moonShare = journeys.moon_share;
+const moonComparison =
+	moonShare >= 1.2
+		? `${moonShare.toFixed(1)} times the distance to the Moon`
+		: moonShare >= 1
+			? "a little further than the Moon"
+			: `${Math.round(moonShare * 100)}% of the way to the Moon`;
+// The Earth–Moon line: the Earth's edge is at 64, the Moon at 560
+const travelledTo = 64 + (560 - 64) * Math.min(moonShare, 1.1);
+---
+
+<LogbookLayout
+	chapter="/travel/logbook/journeys/"
+	heading="Journeys"
+	description="How far I've travelled since 2013, and how: by train, on foot, and by air."
+>
+	<Fragment slot="lede">
+		<p>
+			Every walk, train, bus and flight my phone noticed adds up to {formatNumber(totals.kilometres)} km. That's{" "}
+			{journeys.earth_laps} times around the Earth, and {moonComparison}.
+		</p>
+	</Fragment>
+
+	<Figures
+		label="Journeys in numbers"
+		figures={[
+			{ term: "Travelled", value: totals.kilometres, suffix: "km" },
+			{ term: "Journeys", value: totals.journeys },
+			{ term: "Flights", value: totals.flights },
+			{ term: "Walked", value: walking?.kilometres ?? 0, suffix: "km" },
+		]}
+	/>
+
+	<section aria-labelledby="how-far">
+		<h2 id="how-far">How far is that?</h2>
+		<figure class="laps" data-reveal aria-label={`${journeys.earth_laps} times around the Earth`}>
+			<ol aria-hidden="true">
+				{
+					Array.from({ length: fullLaps }, (_, lap) => (
+						<li style={`--lap: ${lap}`}>
+							<svg viewBox="0 0 24 24">
+								<circle cx="12" cy="12" r="10" />
+								<ellipse cx="12" cy="12" rx="4.5" ry="10" />
+								<path d="M2 12h20" />
+							</svg>
+						</li>
+					))
+				}
+			</ol>
+			<figcaption>{journeys.earth_laps} laps of the Earth</figcaption>
+		</figure>
+
+		<figure class="moon-trip" data-reveal aria-label={`From the Earth: ${moonComparison}`}>
+			<svg viewBox="0 0 600 90" aria-hidden="true">
+				<line class="route" x1="64" y1="45" x2="560" y2="45" />
+				<line class="travelled" x1="64" y1="45" x2={travelledTo} y2="45" pathLength="1" />
+				<circle class="earth" cx="38" cy="45" r="24" />
+				<circle class="moon" cx="566" cy="45" r="7" />
+				<circle class="marker" cx={travelledTo} cy="45" r="4" />
+				<text x="38" y="86">Earth</text>
+				<text x="566" y="86">Moon</text>
+			</svg>
+			<figcaption>{moonComparison}</figcaption>
+		</figure>
+	</section>
+
+	<section aria-labelledby="how">
+		<h2 id="how">How I get about</h2>
+		<p>Distance by the way I travelled, as my phone guessed it.</p>
+		<Bars
+			label="Distance by way of travelling"
+			items={[
+				...modes.map(({ label, kilometres, journeys: count }) => ({
+					label,
+					value: kilometres,
+					unit: "km",
+					note: `${formatNumber(count)} ${count === 1 ? "journey" : "journeys"}`,
+				})),
+				...(rare.length > 0
+					? [
+							{
+								label: "Other",
+								value: rare.reduce((total, { kilometres }) => total + kilometres, 0),
+								unit: "km",
+								note: rare.map(({ label, kilometres }) => `${label} ${formatNumber(kilometres)} km`).join(" · "),
+							},
+						]
+					: []),
+			]}
+		/>
+	</section>
+
+	<section aria-labelledby="flights">
+		<h2 id="flights">Flights</h2>
+		<p>
+			{formatNumber(totals.flights)} flights{flying && `, ${formatNumber(flying.kilometres)} km in the air`}. The
+			longest:
+		</p>
+		<SvgMap name="world" label="Map of flights" variant="flights">Every flight, drawn along its great circle</SvgMap>
+		<ol class="longest-flights" aria-label="The longest flights">
+			{
+				journeys.longest_flights.map(({ from, to, kilometres, date }) => (
+					<li data-reveal>
+						<span class="route">
+							{from || "Somewhere"} <span aria-label="to">→</span> {to || "somewhere"}
+						</span>
+						<span class="detail">
+							{formatNumber(kilometres)} km, {formatMonth(date.slice(0, 7))}
+						</span>
+					</li>
+				))
+			}
+		</ol>
+	</section>
+
+	{
+		journeys.longest_walk && (
+			<section aria-labelledby="on-foot">
+				<h2 id="on-foot">On foot</h2>
+				<p>
+					{formatNumber(walking?.kilometres ?? 0)} km walked, and my longest day on foot was{" "}
+					{journeys.longest_walk.kilometres} km, on {formatDate(journeys.longest_walk.date)}.
+				</p>
+			</section>
+		)
+	}
+</LogbookLayout>
+
+<style>
+	.laps {
+		margin: 2em auto;
+
+		& ol {
+			display: flex;
+			flex-wrap: wrap;
+			justify-content: center;
+			gap: 0.5em;
+			margin: 0;
+			padding: 0;
+			list-style: none;
+		}
+
+		& svg {
+			inline-size: 2.2em;
+			block-size: 2.2em;
+			fill: none;
+			stroke: var(--color-text);
+			stroke-width: 1;
+		}
+
+		& li {
+			transition:
+				opacity 400ms ease-out calc(var(--lap) * 120ms),
+				scale 400ms ease-out calc(var(--lap) * 120ms);
+		}
+
+		& figcaption,
+		& + .moon-trip figcaption {
+			margin-block-start: 0.75em;
+			color: var(--color-muted);
+		}
+	}
+
+	:global(.logbook.has-motion) .laps:not(:global(.is-revealed)) li {
+		opacity: 0;
+		scale: 0.5;
+	}
+
+	.moon-trip {
+		margin: 3em auto 2em;
+		max-inline-size: 40em;
+
+		& svg {
+			inline-size: 100%;
+			overflow: visible;
+		}
+
+		& .route {
+			stroke: var(--color-border);
+			stroke-dasharray: 2 6;
+			stroke-linecap: round;
+		}
+
+		& .travelled {
+			stroke: var(--color-accent);
+			stroke-width: 3;
+			stroke-linecap: round;
+			stroke-dasharray: 1;
+			stroke-dashoffset: 0;
+			transition: stroke-dashoffset 2400ms cubic-bezier(0.3, 0.6, 0.2, 1);
+		}
+
+		& .earth {
+			fill: var(--color-background);
+			stroke: var(--color-text);
+		}
+
+		& .moon {
+			fill: var(--color-border);
+		}
+
+		& .marker {
+			fill: var(--color-accent);
+		}
+
+		& text {
+			fill: var(--color-muted);
+			font-size: 12px;
+			text-anchor: middle;
+		}
+	}
+
+	:global(.logbook.has-motion) .moon-trip:not(:global(.is-revealed)) .travelled {
+		stroke-dashoffset: 1;
+	}
+
+	.longest-flights {
+		display: grid;
+		gap: 0.75em;
+		max-inline-size: 36em;
+		margin: 1.5em auto;
+		padding: 0;
+		list-style: none;
+
+		& li {
+			display: flex;
+			flex-wrap: wrap;
+			justify-content: space-between;
+			gap: 0.25em 1em;
+			padding-block-end: 0.75em;
+			border-block-end: 1px dotted var(--color-border);
+			text-align: start;
+		}
+
+		& .route {
+			color: var(--color-text-strong);
+		}
+
+		& .detail {
+			color: var(--color-muted);
+		}
+	}
+</style>
