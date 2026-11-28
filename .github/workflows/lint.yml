@@ -1,0 +1,24 @@
+name: Lint
+
+# Runs the pre-commit hooks (.pre-commit-config.yaml) over the whole repo.
+# Deliberately runs on every pull request, with no `paths` filter: branch
+# protection on main requires the `lint` check, and a filtered-out workflow
+# never reports it, which would block merging. The run takes seconds.
+on: pull_request
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Run the pre-commit hooks
+        run: |
+          pip install pre-commit
+          pre-commit run --all-files --show-diff-on-failure

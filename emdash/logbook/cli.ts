@@ -1,25 +1,39 @@
 /**
  * The logbook's location history, kept in its own D1 database.
  *
- *   pnpm logbook import <export>... [--database local|staging|production]
- *   pnpm logbook enrich [--database local|staging|production]
+ *   pnpm logbook update [<export>...] [--database local|staging|production]
+ *
+ * does everything: imports the exports given, looks new places up and builds
+ * the page's data. Each step also runs on its own:
+ *
+ *   pnpm logbook import <export>... [--database …]
+ *   pnpm logbook enrich [--database …]
+ *   pnpm logbook build [--database …]
  *
  * An export is the phone's Timeline.json or a Google Takeout folder. `enrich`
  * looks new places up on Google Places, with the key in GOOGLE_MAPS_API_KEY
  * (`pnpm logbook` reads it from logbook/.env), and works out their regions.
- * The database defaults to the local one that `wrangler dev` uses.
+ * `build` writes the page's statistics and map layers into the site (or the
+ * folder given with --site). The database defaults to the local one that
+ * `wrangler dev` uses.
  */
 import { basename } from "node:path";
+import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import type { Source } from "../src/logbook/records.ts";
+import { buildPageData } from "./build.ts";
 import { DATABASES, type Database, type DatabaseName, executeSql, migrate } from "./database.ts";
 import { enrichPlaces } from "./enrich.ts";
 import { type ImportSummary, importSql } from "./import-sql.ts";
 import { readExport } from "./read-exports.ts";
 
 const USAGE = `Usage:
+  pnpm logbook update [<Timeline.json or Takeout folder>...] [--database local|staging|production]
   pnpm logbook import <Timeline.json or Takeout folder>... [--database local|staging|production]
-  pnpm logbook enrich [--database local|staging|production]`;
+  pnpm logbook enrich [--database local|staging|production]
+  pnpm logbook build [--database local|staging|production]`;
+
+const SITE = fileURLToPath(new URL("..", import.meta.url));
 
 const SOURCE_NAMES: Record<Source, string> = {
 	google_takeout: "Google Takeout",
@@ -54,6 +68,7 @@ async function main() {
 		options: {
 			database: { type: "string", default: "local" },
 			"persist-to": { type: "string" },
+			site: { type: "string", default: SITE },
 		},
 	});
 	const [command, ...paths] = positionals;
@@ -61,9 +76,19 @@ async function main() {
 	if (!DATABASES.includes(name)) throw new Error(`Unknown database "${name}".\n${USAGE}`);
 	const database = { name, persistTo: values["persist-to"] };
 
+	if (command === "update") {
+		if (paths.length > 0) await importExports(paths, database);
+		await enrich(database);
+		return build(database, values.site);
+	}
 	if (command === "import" && paths.length > 0) return importExports(paths, database);
 	if (command === "enrich" && paths.length === 0) return enrich(database);
+	if (command === "build" && paths.length === 0) return build(database, values.site);
 	throw new Error(USAGE);
+}
+
+async function build(database: Database, site: string) {
+	for (const line of await buildPageData(database, site)) console.log(line);
 }
 
 async function enrich(database: Database) {

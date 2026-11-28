@@ -4,18 +4,8 @@
  */
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
+import { GOOGLE_PLACES } from "./google-places.ts";
 import { type FakePlaces, enrich, fixture, importInto, newDatabase, query, startFakePlaces } from "./support.ts";
-
-const london = { city: "London", region: "England", country: "United Kingdom", countryCode: "GB" };
-
-const GOOGLE_PLACES = {
-	ChIJ_museum: { name: "The British Museum", types: ["museum", "tourist_attraction"], ...london },
-	ChIJ_cafe: { name: "Great Court Restaurant", types: ["cafe", "restaurant"], ...london },
-	ChIJ_newhome: { name: "2 Example Road", types: ["premise"], ...london },
-	ChIJ_pier: { name: "Brighton Palace Pier", types: ["tourist_attraction"], city: "Brighton", region: "England", country: "United Kingdom", countryCode: "GB" },
-	ChIJ_bellagio: { name: "Bellagio", types: ["lodging"], city: "Las Vegas", region: "Nevada", country: "United States", countryCode: "US" },
-	ChIJ_malmo: { name: "Malmö Central Station", types: ["train_station"], city: "Malmö", region: "Skåne County", country: "Sweden", countryCode: "SE" },
-} as const;
 
 async function withFakePlaces(run: (places: FakePlaces) => Promise<void>, responses: Parameters<typeof startFakePlaces>[0] = GOOGLE_PLACES) {
 	const places = await startFakePlaces(responses);

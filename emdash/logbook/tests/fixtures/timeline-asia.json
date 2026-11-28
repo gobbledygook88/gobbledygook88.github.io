@@ -1,0 +1,76 @@
+{
+ "semanticSegments": [
+  {
+   "startTime": "2026-11-01T10:00:00.000+08:00",
+   "endTime": "2026-11-01T12:00:00.000+08:00",
+   "startTimeTimezoneUtcOffsetMinutes": 480,
+   "endTimeTimezoneUtcOffsetMinutes": 480,
+   "visit": {
+    "hierarchyLevel": 0,
+    "probability": 0.9,
+    "topCandidate": {
+     "placeId": "ChIJ_peak",
+     "semanticType": "UNKNOWN",
+     "probability": 0.9,
+     "placeLocation": {
+      "latLng": "22.2759°, 114.1455°"
+     }
+    }
+   }
+  },
+  {
+   "startTime": "2026-11-01T19:00:00.000+08:00",
+   "endTime": "2026-11-01T23:00:00.000+08:00",
+   "startTimeTimezoneUtcOffsetMinutes": 480,
+   "endTimeTimezoneUtcOffsetMinutes": 480,
+   "visit": {
+    "hierarchyLevel": 0,
+    "probability": 0.9,
+    "topCandidate": {
+     "placeId": "ChIJ_flat",
+     "semanticType": "UNKNOWN",
+     "probability": 0.9,
+     "placeLocation": {
+      "latLng": "22.3193°, 114.1694°"
+     }
+    }
+   }
+  },
+  {
+   "startTime": "2026-11-02T09:00:00.000+08:00",
+   "endTime": "2026-11-02T10:00:00.000+08:00",
+   "startTimeTimezoneUtcOffsetMinutes": 480,
+   "endTimeTimezoneUtcOffsetMinutes": 480,
+   "visit": {
+    "hierarchyLevel": 0,
+    "probability": 0.9,
+    "topCandidate": {
+     "placeId": "ChIJ_noodles",
+     "semanticType": "UNKNOWN",
+     "probability": 0.9,
+     "placeLocation": {
+      "latLng": "22.31932°, 114.16942°"
+     }
+    }
+   }
+  },
+  {
+   "startTime": "2026-11-05T10:00:00.000+09:00",
+   "endTime": "2026-11-05T11:00:00.000+09:00",
+   "startTimeTimezoneUtcOffsetMinutes": 540,
+   "endTimeTimezoneUtcOffsetMinutes": 540,
+   "visit": {
+    "hierarchyLevel": 0,
+    "probability": 0.9,
+    "topCandidate": {
+     "placeId": "ChIJ_gone",
+     "semanticType": "UNKNOWN",
+     "probability": 0.9,
+     "placeLocation": {
+      "latLng": "35.0116°, 135.7681°"
+     }
+    }
+   }
+  }
+ ]
+}

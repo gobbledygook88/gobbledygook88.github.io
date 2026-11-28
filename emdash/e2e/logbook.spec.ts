@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { stubExternalAssets } from "./support/network";
 
-// The logbook shows real data: regenerate it with scripts/update-logbook-data.sh
+// The logbook shows real data: regenerate it with `pnpm logbook update`
 const stats = JSON.parse(
 	readFileSync(new URL("../src/data/logbook-statistics.json", import.meta.url), "utf8"),
 );
@@ -33,8 +33,9 @@ test.describe("Logbook", () => {
 		]);
 		await expect(totals.getByRole("definition").first()).toHaveText(String(stats.num_continents));
 		await expect(totals.getByRole("definition").nth(1)).toHaveText(String(stats.num_countries));
-		await expect(totals.getByRole("definition").nth(2)).toHaveText(`> ${stats.num_cities}`);
-		await expect(totals.getByRole("definition").nth(3)).toHaveText(
+		await expect(totals.getByRole("definition").nth(2)).toHaveText(String(stats.num_cities));
+		const europe = Object.keys(stats.num_countries_per_continent).indexOf("Europe");
+		await expect(totals.getByRole("definition").nth(3 + europe)).toHaveText(
 			`${stats.num_countries_per_continent.Europe} / 44`,
 		);
 	});
@@ -93,13 +94,16 @@ test.describe("Logbook", () => {
 		await expect.poll(() => layers).toContain("/travel/logbook/logbook_london_boroughs.geojson");
 	});
 
-	test("reports progress on states and boroughs", async ({ page }) => {
+	test("reports progress on states, counties and boroughs", async ({ page }) => {
 		await page.goto("/travel/logbook/");
 
 		await expect(page.getByText(`I have visited ${stats.num_usa_states} out of 50 states.`)).toBeVisible();
 		await expect(
+			page.getByText(`I have visited ${stats.num_uk_counties} out of 218 counties and unitary authorities.`),
+		).toBeVisible();
+		await expect(
 			page.getByText(
-				`I have visited ${stats.num_london_boroughs - 1} out of 32 London boroughs, and the City of London.`,
+				`I have visited ${stats.num_london_boroughs} out of 32 London boroughs, and the City of London.`,
 			),
 		).toBeVisible();
 	});

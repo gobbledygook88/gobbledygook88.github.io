@@ -19,6 +19,16 @@ export const newDatabase = () => mkdtemp(join(tmpdir(), "logbook-test-"));
 /** Runs `pnpm logbook import` into the local database; resolves with what it printed */
 export const importInto = (database: string, path: string) => logbook(["import", path, "--persist-to", database]);
 
+/** A fresh, empty folder, e.g. to stand in for the site the page data is written into */
+export const newFolder = () => mkdtemp(join(tmpdir(), "logbook-site-"));
+
+/** Runs `pnpm logbook update`, writing the page's data into `site` */
+export const update = (database: string, google: { origin: string; key: string }, exports: string[], site: string) =>
+	logbook(["update", ...exports, "--persist-to", database, "--site", site], {
+		GOOGLE_PLACES_ORIGIN: google.origin,
+		GOOGLE_MAPS_API_KEY: google.key,
+	});
+
 /** Runs `pnpm logbook enrich` against a fake Google Places */
 export const enrich = (database: string, google: { origin: string; key: string }) =>
 	logbook(["enrich", "--persist-to", database], { GOOGLE_PLACES_ORIGIN: google.origin, GOOGLE_MAPS_API_KEY: google.key });

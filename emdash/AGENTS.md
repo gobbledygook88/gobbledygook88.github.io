@@ -46,9 +46,8 @@ This template ships with `.mcp.json`, `.cursor/mcp.json`, and `.vscode/mcp.json`
 ## This Site
 
 Biscuit Crumbs (marcusmo.co.uk): a personal blog, walks and travel site, migrated from a custom Python
-static generator (removed; see git history before #192). The only Python left is the logbook data pipeline
-(`logbook/` and `scripts/` at the repo root, run by `scripts/update-logbook-data.sh`), which the
-TypeScript in `logbook/` here is replacing. The migration plan
+static generator (removed; see git history before #192; the last Python, the old logbook pipeline, went
+in the PR after #218). The migration plan
 and progress log live outside git in `.context/emdash-migration-plan.md` at the repo root.
 
 ### Pages
@@ -61,7 +60,7 @@ and progress log live outside git in `.context/emdash-migration-plan.md` at the 
 | Blog post | `/blog/[slug]/` | `PostBody.astro`: Portable Text with `CodeBlock` (plain `<pre><code>` from the server; `scripts/code-highlighter.ts` colours it in the browser with highlight.js, Solarized Light, loaded only on pages with code) and `MathFormula` (`math` objects with a `latex` string, inline or block; KaTeX to MathML in `src/lib/math.ts`) |
 | Walks / Travel | `/walks/`, `/travel/` | Newest first (`EntryList.astro`); travel starts with a Logbook link |
 | Walk / trip | `/walks/[slug]/`, `/travel/[slug]/` | `components/trip/TripPage.astro`: sticky map (`RouteMap` + `scripts/route-map.ts`, Leaflet bundled, OpenStreetMap tiles), headline video, route summary, then the story and `Waypoint`s. Hovering/tapping a waypoint with coordinates moves the map marker |
-| Logbook | `/travel/logbook/` | Static data, not CMS content: statistics in `src/data/logbook-statistics.json` and map layers in `public/travel/logbook/*.geojson`, regenerated from the repo root's `logbook/` by `scripts/update-logbook-data.sh` (runs the Python pipeline). Maps load when scrolled to (`scripts/logbook-map.ts`); thousands of places draw on one canvas |
+| Logbook | `/travel/logbook/` | Static data, not CMS content: statistics in `src/data/logbook-statistics.json` and map layers in `public/travel/logbook/*.geojson`, built from the location history by `pnpm logbook build` (see "Logbook location history"). Maps load when scrolled to (`scripts/logbook-map.ts`); thousands of places draw on one canvas |
 
 URLs must match the old site (`/<section>/<slug>/`, as set in each collection's `urlPattern`). The template's blog pages, styles and Inter/JetBrains fonts were removed.
 
@@ -84,8 +83,14 @@ already known. `pnpm logbook enrich` (`logbook/enrich.ts`) looks up places not y
 (`details_status` null) on Google Places API (New) (`src/logbook/google-places.ts`; key in
 `GOOGLE_MAPS_API_KEY`, which `pnpm logbook` reads from the git-ignored `logbook/.env`), asking for the
 name (a "Pro" field) only when it's missing. It then assigns `uk_county`, `london_borough` and
-`us_state` to every place by point-in-polygon (`src/logbook/regions.ts`, boundaries in the repo root's
-`logbook/geojson/`), using the nearest area within 10 km for places just off a coast in that country.
+`us_state` to every place by point-in-polygon (`src/logbook/regions.ts`, boundaries in
+`logbook/boundaries/`, described in `logbook/boundaries.ts`), using the nearest area within 10 km for
+places just off a coast in that country. `pnpm logbook build` (`logbook/build.ts`) writes the page's
+statistics and map layers (`--site` to write elsewhere). Counts use every place visited; countries come
+from Google, or from Natural Earth boundaries for places Google no longer knows (Hong Kong counts as its
+own country). Only "public" places are mapped or named: with a name, no `semantic_type`, not only
+address types (`premise`, `street_address`…), and over 30 m from any private place. `pnpm logbook update
+[<export>...]` runs import, enrich and build in turn.
 Tests: `pnpm test:logbook` (node:test, `logbook/tests/`), which import small fixture exports into
 throwaway local databases and check what's stored; `enrich` runs against a fake Google Places
 (`startFakePlaces` in `logbook/tests/support.ts`, pointed at with `GOOGLE_PLACES_ORIGIN`).

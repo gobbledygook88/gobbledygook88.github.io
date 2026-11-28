@@ -16,7 +16,8 @@ export interface Area {
 	bounds: [number, number, number, number];
 }
 
-interface Feature {
+export interface BoundaryFeature {
+	type: "Feature";
 	properties: Record<string, unknown>;
 	geometry: { type: "Polygon"; coordinates: Polygon } | { type: "MultiPolygon"; coordinates: Polygon[] };
 }
@@ -24,7 +25,7 @@ interface Feature {
 const NEAREST_WITHIN_KM = 10;
 const KM_PER_DEGREE = 111.32;
 
-export function areasFrom(geoJson: { features: Feature[] }, nameProperty: string): Area[] {
+export function areasFrom(geoJson: { features: BoundaryFeature[] }, nameProperty: string): Area[] {
 	return geoJson.features.map(({ properties, geometry }) => {
 		const polygons = geometry.type === "Polygon" ? [geometry.coordinates] : geometry.coordinates;
 		const points = polygons.flatMap((polygon) => polygon[0]);
