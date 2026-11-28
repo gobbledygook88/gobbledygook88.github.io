@@ -11,7 +11,6 @@ The source for [marcusmo.co.uk](https://marcusmo.co.uk): blog posts, walks and t
 | Path | What |
 | ---- | ---- |
 | `emdash/` | The site: Astro pages, components, schema seed and Playwright tests. See `emdash/AGENTS.md` |
-| `logbook/`, `scripts/` | Inputs and Python pipeline for the logbook page's map data (being replaced by `emdash/logbook/`) |
 | `.github/workflows/` | CI and deployment |
 
 Content is not in git. Posts, walks and trips are written in the EmDash admin at
@@ -42,43 +41,29 @@ Continuous deployment runs from `.github/workflows/emdash.yml`:
 
 ## Logbook data
 
-### Location history
+The logbook page (`/travel/logbook/`) is built from my location history, which lives in its own
+private D1 database (`biscuit-crumbs-logbook`, binding `LOGBOOK`). The site never reads it: the page
+shows statistics and map layers built from it and committed to git. Raw exports stay out of git
+(they're kept in Google Drive).
 
-The logbook's location history lives in its own D1 database (`biscuit-crumbs-logbook`, binding
-`LOGBOOK`), kept private: the site only shows statistics built from it. Raw exports stay out of git
-(they're kept in Google Drive). Import an export from `emdash/`:
+After exporting the phone's Timeline (Android: Settings → Location → Location services → Timeline →
+Export Timeline data), run from `emdash/`:
 
-    pnpm logbook import ~/Downloads/Timeline.json --database production
+    pnpm logbook update ~/Downloads/Timeline.json --database production
 
-An export is either the phone's Timeline export (Android: Settings → Location → Location services →
-Timeline → Export Timeline data) or the old Google Takeout folder (`Location History (Timeline)`, up
-to January 2025). Without `--database` it imports into the local database `wrangler dev` uses. An
-import replaces the visits and journeys from that kind of export within the time the export covers,
-so importing overlapping or repeated exports never double counts.
+then commit the regenerated `emdash/src/data/logbook-statistics.json` and
+`emdash/public/travel/logbook/*.geojson`. They deploy with the site. `update` runs three steps, which
+also run on their own (`pnpm logbook import|enrich|build`):
 
-Then fill in what the exports don't say about each place:
+1. **Import** the export (or the old Google Takeout folder, `Location History (Timeline)`, up to
+   January 2025). An import replaces the visits and journeys from that kind of export within the time
+   the export covers, so overlapping or repeated exports never double count.
+2. **Enrich** each new place, once: its kinds, city and country from Google Places (API (New), Place
+   Details), and its name where the export has none; then its UK county, London borough and US state
+   from the boundary files in `emdash/logbook/boundaries/`. The API key goes in `emdash/logbook/.env`
+   (ignored by git) as `GOOGLE_MAPS_API_KEY=…`. Usage stays inside Google's free monthly allowance; if
+   Google refuses more lookups (a quota), run it again later to carry on.
+3. **Build** the page's data. Counts include every place; the maps show only named places, never
+   homes, workplaces Google recognised, plain addresses, or anything within 30 m of those.
 
-    pnpm logbook enrich --database production
-
-It looks each new place up once on Google Places (API (New), Place Details): its kinds, city and
-country, and its name where the export has none. It also works out each place's UK county, London
-borough and US state from the boundary files in `logbook/geojson/`. The API key goes in
-`emdash/logbook/.env` (ignored by git) as `GOOGLE_MAPS_API_KEY=…`. Usage stays inside Google's free
-monthly allowance; if Google refuses more lookups (a quota), run it again later to carry on.
-`pnpm test:logbook` tests both commands.
-
-### The page
-
-
-The logbook page (`/travel/logbook/`) is static data, not CMS content. To update it after a Google
-Takeout export:
-
-1. Update the inputs in `logbook/`: `timeline_statistics.json` (from the Takeout location history)
-   and `locations.csv` (countries and areas visited).
-2. Run the pipeline from the repo root (needs [uv](https://docs.astral.sh/uv/)). Add
-   `--fetch-all-geojson` to re-download the country, state and county boundaries:
-
-       emdash/scripts/update-logbook-data.sh
-
-3. Commit the regenerated `emdash/public/travel/logbook/*.geojson` map layers and
-   `emdash/src/data/logbook-statistics.json`. They deploy with the site.
+Without `--database` it uses the local database that `wrangler dev` uses. `pnpm test:logbook` tests it.

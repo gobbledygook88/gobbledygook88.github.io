@@ -132,12 +132,12 @@ async function placeInRegions(database: Database): Promise<string> {
 
 function regionsOf(place: LocatedPlace, { ukCounties, londonBoroughs, usStates }: Boundaries) {
 	const inUk = place.country_code === "GB";
-	const ukCounty = areaContaining(ukCounties, place, { inCountry: inUk });
+	const ukCounty = areaContaining(ukCounties.areas, place, { inCountry: inUk });
 	// London's boroughs are also its unitary authorities, so a borough on the
 	// coarser county map counts when the finer borough map just misses it
 	const londonBorough =
-		areaContaining(londonBoroughs, place, { inCountry: false }) ??
-		londonBoroughs.find((borough) => borough.name === ukCounty)?.name;
-	const usState = areaContaining(usStates, place, { inCountry: place.country_code === "US" });
+		areaContaining(londonBoroughs.areas, place, { inCountry: false }) ??
+		londonBoroughs.areas.find((borough) => borough.name === ukCounty)?.name;
+	const usState = areaContaining(usStates.areas, place, { inCountry: place.country_code === "US" });
 	return { ukCounty, londonBorough, usState };
 }

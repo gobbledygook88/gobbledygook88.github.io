@@ -1,15 +1,17 @@
 {
 	"num_continents": 4,
-	"num_countries": 25,
-	"num_cities": 187,
+	"num_countries": 26,
+	"num_cities": 453,
 	"num_countries_per_continent": {
+		"Asia": 7,
 		"Europe": 15,
 		"North America": 2,
-		"Asia": 6,
 		"Oceania": 2
 	},
-	"num_usa_states": 9,
-	"num_london_boroughs": 30,
+	"num_uk_counties": 78,
+	"num_london_boroughs": 28,
+	"visited_city_of_london": true,
+	"num_usa_states": 10,
 	"most_northern_place": "Tromsø Airport",
 	"most_southern_place": "Alpine Centre Cafe & Bar",
 	"most_western_place": "The Snug Cafe",

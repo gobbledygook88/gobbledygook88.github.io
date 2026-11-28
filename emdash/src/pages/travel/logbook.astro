@@ -1,7 +1,7 @@
 ---
 /**
- * Where I've been, computed from Google Takeout location data.
- * Regenerate the data with scripts/update-logbook-data.sh.
+ * Where I've been, computed from Google location history.
+ * Regenerate the data with `pnpm logbook update` (see logbook/cli.ts).
  */
 import LogbookMap from "../../components/logbook/LogbookMap.astro";
 import stats from "../../data/logbook-statistics.json";
@@ -20,7 +20,7 @@ const COUNTRIES_PER_CONTINENT: Record<string, number> = {
 const totals = [
 	{ term: "Continents", value: String(stats.num_continents) },
 	{ term: "Countries", value: String(stats.num_countries) },
-	{ term: "Cities", value: `> ${stats.num_cities}` },
+	{ term: "Cities", value: String(stats.num_cities) },
 ];
 const continents = Object.entries(stats.num_countries_per_continent).map(([continent, visited]) => ({
 	term: continent,
@@ -32,14 +32,12 @@ const furthestPlaces = [
 	{ term: "Most western", value: stats.most_western_place },
 	{ term: "Most eastern", value: stats.most_eastern_place },
 ];
-// The borough count includes the City of London, which isn't a borough
-const londonBoroughs = stats.num_london_boroughs - 1;
 ---
 
 <SiteLayout title="Logbook">
 	<div class="site logbook">
 		<h1 class="visually-hidden">Logbook</h1>
-		<p>The data on this page has been computed from Google Takeout location data.</p>
+		<p>The data on this page has been computed from my Google location history.</p>
 
 		<section aria-labelledby="countries">
 			<h2 id="countries">Countries</h2>
@@ -92,9 +90,13 @@ const londonBoroughs = stats.num_london_boroughs - 1;
 
 		<section aria-labelledby="uk">
 			<h2 id="uk">United Kingdom</h2>
-			<p>I have visited 87 out of 218 counties and unitary authorities.</p>
+			<p>I have visited {stats.num_uk_counties} out of 218 counties and unitary authorities.</p>
 			<LogbookMap label="Map of UK counties visited" layer="logbook_uk_counties.geojson" />
-			<p>I have visited {londonBoroughs} out of 32 London boroughs, and the City of London.</p>
+			<p>
+				I have visited {stats.num_london_boroughs} out of 32 London boroughs{
+					stats.visited_city_of_london && ", and the City of London"
+				}.
+			</p>
 			<LogbookMap label="Map of London boroughs visited" layer="logbook_london_boroughs.geojson" />
 		</section>
 	</div>
