@@ -90,6 +90,20 @@ Tests: `pnpm test:logbook` (node:test, `logbook/tests/`), which import small fix
 throwaway local databases and check what's stored; `enrich` runs against a fake Google Places
 (`startFakePlaces` in `logbook/tests/support.ts`, pointed at with `GOOGLE_PLACES_ORIGIN`).
 
+### Uploading a folder of photos
+
+`pnpm upload-media <local folder> --folder walk-<slug>` (`media-upload/cli.ts`) uploads a folder's photos
+and videos into one media-library folder (created if missing) on https://marcusmo.co.uk (`--url` for
+another site). It signs in with the EmDash CLI's saved login (`npx emdash login --url <site>`, refreshed
+as needed) or `EMDASH_TOKEN`. Files whose bytes the library already has (EmDash's SHA-1 `contentHash`, in any
+folder) are skipped, so a run that stopped part-way is simply run again. Each file is one `POST /media`
+with its upright dimensions and a 64 px PNG thumbnail made locally with sharp, as the admin sends; without
+the thumbnail the Worker decodes the whole JPEG in JavaScript for its placeholder. Three uploads at a time
+(`--concurrency`); network errors, timeouts, 429 (honouring `Retry-After`, which pauses every upload) and
+5xx are retried with backoff up to `--attempts` (6) times; other refusals fail that file only. `--dry-run`
+lists what would be uploaded. Tests (`pnpm test:media-upload`) run the CLI against a fake media API
+(`media-upload/tests/support.ts`).
+
 ### Trip editor plugin (admin)
 
 `src/plugins/trip-editor/` is the site's own native EmDash plugin, registered in `astro.config.mjs`

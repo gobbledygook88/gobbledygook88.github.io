@@ -69,6 +69,9 @@ importers:
       lightningcss:
         specifier: ^1.33.0
         version: 1.33.0
+      sharp:
+        specifier: 0.35.5
+        version: 0.35.5(@types/node@26.6.6)
       wrangler:
         specifier: ^4.125.0
         version: 4.165.0(@cloudflare/workers-types@5.20261120.1)(@types/node@26.6.6)
