@@ -1,0 +1,151 @@
+{
+ "timelineObjects": [
+  {
+   "placeVisit": {
+    "location": {
+     "latitudeE7": 515194000,
+     "longitudeE7": -1270000,
+     "placeId": "ChIJ_museum",
+     "locationConfidence": 90,
+     "address": "Great Russell St, London WC1B 3DG, UK",
+     "name": "British Museum"
+    },
+    "duration": {
+     "startTimestamp": "2014-03-01T10:00:00.000Z",
+     "endTimestamp": "2014-03-01T12:00:00.000Z"
+    },
+    "placeConfidence": "HIGH_CONFIDENCE",
+    "visitConfidence": 90,
+    "childVisits": [
+     {
+      "location": {
+       "latitudeE7": 515191000,
+       "longitudeE7": -1268000,
+       "placeId": "ChIJ_cafe",
+       "locationConfidence": 90,
+       "name": "Great Court Cafe"
+      },
+      "duration": {
+       "startTimestamp": "2014-03-01T10:30:00Z",
+       "endTimestamp": "2014-03-01T11:00:00Z"
+      }
+     },
+     {
+      "location": {
+       "latitudeE7": 515191000,
+       "longitudeE7": -1268000,
+       "placeId": "ChIJ_cafe",
+       "locationConfidence": 90,
+       "name": "Great Court Cafe"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "activitySegment": {
+    "startLocation": {
+     "latitudeE7": 515194000,
+     "longitudeE7": -1270000
+    },
+    "endLocation": {
+     "latitudeE7": 514212000,
+     "longitudeE7": -1874000
+    },
+    "duration": {
+     "startTimestamp": "2014-03-01T12:00:00.000Z",
+     "endTimestamp": "2014-03-01T12:40:00.000Z"
+    },
+    "distance": 1200,
+    "activities": [
+     {
+      "activityType": "WALKING",
+      "probability": 0.9
+     }
+    ],
+    "activityType": "WALKING"
+   }
+  },
+  {
+   "placeVisit": {
+    "location": {
+     "latitudeE7": 514212000,
+     "longitudeE7": -1874000,
+     "placeId": "ChIJ_home",
+     "locationConfidence": 90,
+     "address": "1 Example Road, London SW19 1AA, UK"
+    },
+    "duration": {
+     "startTimestamp": "2014-03-01T12:40:00.000Z",
+     "endTimestamp": "2014-03-02T08:00:00.000Z"
+    },
+    "placeConfidence": "HIGH_CONFIDENCE",
+    "visitConfidence": 90
+   }
+  },
+  {
+   "activitySegment": {
+    "startLocation": {
+     "latitudeE7": 514212000,
+     "longitudeE7": -1874000
+    },
+    "endLocation": {
+     "latitudeE7": 514700000,
+     "longitudeE7": -4543000
+    },
+    "duration": {
+     "startTimestamp": "2014-03-02T08:00:00Z",
+     "endTimestamp": "2014-03-02T09:00:00Z"
+    },
+    "distance": 5000,
+    "activities": [
+     {
+      "activityType": "WALKING",
+      "probability": 0.0
+     }
+    ]
+   }
+  },
+  {
+   "placeVisit": {
+    "location": {
+     "latitudeE7": 514700000,
+     "longitudeE7": -4543000,
+     "placeId": "ChIJ_heathrow",
+     "locationConfidence": 90,
+     "name": "Heathrow Airport"
+    },
+    "duration": {
+     "startTimestamp": "2014-03-02T09:00:00Z",
+     "endTimestamp": "2014-03-02T11:00:00Z"
+    },
+    "placeConfidence": "HIGH_CONFIDENCE",
+    "visitConfidence": 90
+   }
+  },
+  {
+   "activitySegment": {
+    "startLocation": {
+     "latitudeE7": 514700000,
+     "longitudeE7": -4543000
+    },
+    "endLocation": {
+     "latitudeE7": 515194000,
+     "longitudeE7": -1270000
+    },
+    "duration": {
+     "startTimestamp": "2014-03-02T11:00:00Z",
+     "endTimestamp": "2014-03-02T13:00:00Z"
+    },
+    "distance": 1000000,
+    "activities": [
+     {
+      "activityType": "WALKING",
+      "probability": 0.9
+     }
+    ],
+    "activityType": "FLYING"
+   }
+  }
+ ]
+}

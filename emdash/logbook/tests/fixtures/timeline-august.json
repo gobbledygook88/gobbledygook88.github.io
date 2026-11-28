@@ -1,0 +1,92 @@
+{
+ "semanticSegments": [
+  {
+   "startTime": "2026-07-20T10:05:00.000+01:00",
+   "endTime": "2026-07-20T11:00:00.000+01:00",
+   "startTimeTimezoneUtcOffsetMinutes": 60,
+   "endTimeTimezoneUtcOffsetMinutes": 60,
+   "visit": {
+    "hierarchyLevel": 0,
+    "probability": 0.9,
+    "topCandidate": {
+     "placeId": "ChIJ_cafe",
+     "semanticType": "UNKNOWN",
+     "probability": 0.9,
+     "placeLocation": {
+      "latLng": "51.5191°, -0.1268°"
+     }
+    }
+   }
+  },
+  {
+   "startTime": "2026-07-20T11:00:00.000+01:00",
+   "endTime": "2026-07-20T11:30:00.000+01:00",
+   "startTimeTimezoneUtcOffsetMinutes": 60,
+   "endTimeTimezoneUtcOffsetMinutes": 60,
+   "activity": {
+    "start": {
+     "latLng": "51.5191°, -0.1268°"
+    },
+    "end": {
+     "latLng": "51.52°, -0.13°"
+    },
+    "distanceMeters": 2000,
+    "probability": 0.9,
+    "topCandidate": {
+     "type": "WALKING",
+     "probability": 0.9
+    }
+   }
+  },
+  {
+   "startTime": "2026-08-05T13:00:00.000+02:00",
+   "endTime": "2026-08-05T15:00:00.000+02:00",
+   "startTimeTimezoneUtcOffsetMinutes": 120,
+   "endTimeTimezoneUtcOffsetMinutes": 120,
+   "visit": {
+    "hierarchyLevel": 0,
+    "probability": 0.9,
+    "topCandidate": {
+     "placeId": "ChIJ_malmo",
+     "semanticType": "UNKNOWN",
+     "probability": 0.9,
+     "placeLocation": {
+      "latLng": "55.6078°, 13.0016°"
+     }
+    }
+   }
+  },
+  {
+   "startTime": "2026-08-05T15:00:00.000+02:00",
+   "endTime": "2026-08-05T17:00:00.000+02:00",
+   "startTimeTimezoneUtcOffsetMinutes": 120,
+   "endTimeTimezoneUtcOffsetMinutes": 120,
+   "activity": {
+    "start": {
+     "latLng": "55.6078°, 13.0016°"
+    },
+    "end": {
+     "latLng": "51.47°, -0.4543°"
+    },
+    "distanceMeters": 996000,
+    "probability": 0.9,
+    "topCandidate": {
+     "type": "FLYING",
+     "probability": 0.9
+    }
+   }
+  }
+ ],
+ "rawSignals": [
+  {
+   "position": {
+    "LatLng": "51.42°, -0.18°",
+    "accuracyMeters": 10,
+    "timestamp": "2026-07-01T09:00:00.000+01:00"
+   }
+  }
+ ],
+ "userLocationProfile": {
+  "frequentPlaces": []
+ }
+}
