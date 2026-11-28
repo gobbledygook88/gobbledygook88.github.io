@@ -47,7 +47,18 @@ export async function queryRows<Row>(database: Database, sql: string): Promise<R
 	return JSON.parse(output)[0].results;
 }
 
+/**
+ * Below this size, statements go straight to D1's query API. Larger SQL goes
+ * through wrangler's file import, which handles any size but takes tens of
+ * seconds even for a few statements.
+ */
+const DIRECT_SQL_BYTES = 64 * 1024;
+
 export async function executeSql(database: Database, sql: string) {
+	if (Buffer.byteLength(sql) < DIRECT_SQL_BYTES) {
+		await wranglerD1(["execute", "LOGBOOK", ...locationArgs(database), "--command", sql, "-y"]);
+		return;
+	}
 	const folder = await mkdtemp(join(tmpdir(), "logbook-sql-"));
 	const file = join(folder, "statements.sql");
 	try {
