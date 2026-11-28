@@ -15,7 +15,7 @@
 		"typecheck": "astro check",
 		"test:e2e": "playwright test",
 		"test:logbook": "node --test logbook/tests/*.test.ts",
-		"logbook": "node logbook/cli.ts"
+		"logbook": "node --env-file-if-exists=logbook/.env logbook/cli.ts"
 	},
 	"dependencies": {
 		"@astrojs/cloudflare": "^14.3.1",

@@ -5,6 +5,7 @@
  * merged: an export without a place's name keeps the name already known.
  */
 import type { Journey, LocationHistory, Place, Visit } from "../src/logbook/records.ts";
+import { literal, row, type Value } from "./sql.ts";
 
 export interface ImportSummary {
 	visits: number;
@@ -113,8 +114,6 @@ function uniqueBy<T>(items: T[], idOf: (item: T) => string): Map<string, T> {
 	return new Map(items.map((item) => [idOf(item), item]));
 }
 
-type Value = string | number | null | undefined;
-
 function inserts(table: string, rows: Value[][], conflict = ""): string[] {
 	const statements = [];
 	for (let start = 0; start < rows.length; start += ROWS_PER_STATEMENT) {
@@ -122,12 +121,4 @@ function inserts(table: string, rows: Value[][], conflict = ""): string[] {
 		statements.push(`INSERT INTO ${table} VALUES\n${values}\n${conflict}`);
 	}
 	return statements;
-}
-
-const row = (values: Value[]) => `(${values.map(literal).join(", ")})`;
-
-function literal(value: Value): string {
-	if (value === null || value === undefined) return "NULL";
-	if (typeof value === "number") return Number.isFinite(value) ? String(value) : "NULL";
-	return `'${value.replaceAll("'", "''")}'`;
 }

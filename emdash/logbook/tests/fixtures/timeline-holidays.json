@@ -1,0 +1,40 @@
+{
+ "semanticSegments": [
+  {
+   "startTime": "2026-09-05T11:00:00.000+01:00",
+   "endTime": "2026-09-05T12:00:00.000+01:00",
+   "startTimeTimezoneUtcOffsetMinutes": 60,
+   "endTimeTimezoneUtcOffsetMinutes": 60,
+   "visit": {
+    "hierarchyLevel": 0,
+    "probability": 0.9,
+    "topCandidate": {
+     "placeId": "ChIJ_pier",
+     "semanticType": "UNKNOWN",
+     "probability": 0.9,
+     "placeLocation": {
+      "latLng": "50.8156°, -0.1365°"
+     }
+    }
+   }
+  },
+  {
+   "startTime": "2026-10-10T20:00:00.000-07:00",
+   "endTime": "2026-10-10T22:00:00.000-07:00",
+   "startTimeTimezoneUtcOffsetMinutes": -420,
+   "endTimeTimezoneUtcOffsetMinutes": -420,
+   "visit": {
+    "hierarchyLevel": 0,
+    "probability": 0.9,
+    "topCandidate": {
+     "placeId": "ChIJ_bellagio",
+     "semanticType": "UNKNOWN",
+     "probability": 0.9,
+     "placeLocation": {
+      "latLng": "36.1129°, -115.1765°"
+     }
+    }
+   }
+  }
+ ]
+}

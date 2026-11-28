@@ -80,8 +80,15 @@ UTC times, a `source` per row). `pnpm logbook import <export> [--database local|
 (`logbook/cli.ts`) reads the phone's `Timeline.json` or a Google Takeout folder through the readers in
 `src/logbook/` (shared so the admin can use them later) and runs SQL through wrangler. An import
 replaces its source's rows that overlap the export's time span; places are merged, keeping names
-already known. Tests: `pnpm test:logbook` (node:test, `logbook/tests/`), which import small fixture
-exports into throwaway local databases and check what's stored.
+already known. `pnpm logbook enrich` (`logbook/enrich.ts`) looks up places not yet looked up
+(`details_status` null) on Google Places API (New) (`src/logbook/google-places.ts`; key in
+`GOOGLE_MAPS_API_KEY`, which `pnpm logbook` reads from the git-ignored `logbook/.env`), asking for the
+name (a "Pro" field) only when it's missing. It then assigns `uk_county`, `london_borough` and
+`us_state` to every place by point-in-polygon (`src/logbook/regions.ts`, boundaries in the repo root's
+`logbook/geojson/`), using the nearest area within 10 km for places just off a coast in that country.
+Tests: `pnpm test:logbook` (node:test, `logbook/tests/`), which import small fixture exports into
+throwaway local databases and check what's stored; `enrich` runs against a fake Google Places
+(`startFakePlaces` in `logbook/tests/support.ts`, pointed at with `GOOGLE_PLACES_ORIGIN`).
 
 ### Trip editor plugin (admin)
 

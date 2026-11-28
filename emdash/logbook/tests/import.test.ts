@@ -30,7 +30,10 @@ describe("importing the old Google Takeout", () => {
 		const database = await newDatabase();
 		await importInto(database, takeout);
 
-		assert.deepEqual(await query(database, "SELECT * FROM places WHERE id = 'ChIJ_museum'"), [
+		assert.deepEqual(await query(
+				database,
+				"SELECT id, name, address, latitude, longitude, semantic_type FROM places WHERE id = 'ChIJ_museum'",
+			), [
 			{
 				id: "ChIJ_museum",
 				name: "British Museum",
