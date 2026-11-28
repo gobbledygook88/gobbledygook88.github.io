@@ -1,0 +1,165 @@
+---
+/**
+ * The logbook's overview: where I've been, computed from my Google location
+ * history (`pnpm logbook update`; see logbook/cli.ts).
+ */
+import Bars from "../../../components/logbook/Bars.astro";
+import Figures from "../../../components/logbook/Figures.astro";
+import LogbookLayout from "../../../components/logbook/LogbookLayout.astro";
+import SvgMap from "../../../components/logbook/SvgMap.astro";
+import { COUNTRIES_PER_CONTINENT, formatMonth, longGaps, statistics } from "../../../lib/logbook";
+
+const { totals, coverage, continents, countries } = statistics;
+const firstYear = Number(coverage.from?.slice(0, 4));
+const lastYear = Number(coverage.to?.slice(0, 4));
+const gaps = longGaps();
+
+const firstVisitsByYear = new Map<string, string[]>();
+for (const { name, first_visit } of countries) {
+	const year = first_visit.slice(0, 4);
+	firstVisitsByYear.set(year, [...(firstVisitsByYear.get(year) ?? []), name]);
+}
+---
+
+<LogbookLayout
+	chapter="/travel/logbook/"
+	heading="Where I've been"
+	description="Countries, cities and places I've visited since 2013, from my phone's location history."
+>
+	<Fragment slot="lede">
+		<p>
+			Since {coverage.from && formatMonth(coverage.from)} my phone has kept a quiet log of everywhere I've been.
+			This is what it remembers.
+		</p>
+	</Fragment>
+
+	<Figures
+		label="In numbers"
+		figures={[
+			{ term: "Countries", value: totals.countries },
+			{ term: "Continents", value: totals.continents },
+			{ term: "Cities", value: totals.cities },
+			{ term: "Places", value: totals.places },
+			{ term: "Travelled", value: totals.kilometres, suffix: "km" },
+		]}
+	/>
+
+	<section aria-labelledby="world">
+		<h2 id="world">The world, filling in</h2>
+		<p>Each country lights up in the year I first set foot in it.</p>
+		<SvgMap name="world" label="Map of countries visited" variant="timeline">
+			Countries visited, by the year of my first visit
+		</SvgMap>
+		<div class="timeline-controls" data-timeline hidden>
+			<button type="button" data-play aria-pressed="false">Play</button>
+			<input type="range" min={firstYear} max={lastYear} step="1" value={lastYear} aria-label="Year" />
+			<output aria-live="polite">By {lastYear}: {totals.countries} countries</output>
+		</div>
+	</section>
+
+	<section aria-labelledby="continents">
+		<h2 id="continents">Continents</h2>
+		<Bars
+			label="Countries visited on each continent"
+			items={continents.map(({ name, countries: names }) => ({
+				label: name,
+				value: names.length,
+				outOf: COUNTRIES_PER_CONTINENT[name],
+				note: names.join(", "),
+			}))}
+		/>
+	</section>
+
+	<section aria-labelledby="first-visits">
+		<h2 id="first-visits">First visits</h2>
+		<ol class="first-visits" aria-label="Countries in the order I first visited them">
+			{
+				[...firstVisitsByYear].map(([year, names]) => (
+					<li data-reveal>
+						<span class="year">{year}</span>
+						<span class="countries">{names.join(", ")}</span>
+					</li>
+				))
+			}
+		</ol>
+		{
+			gaps.length > 0 && (
+				<p class="note">
+					My phone kept no record from {gaps.map(({ from, to }) => `${formatMonth(from)} to ${formatMonth(to)}`).join(" or ")}.
+				</p>
+			)
+		}
+	</section>
+</LogbookLayout>
+
+<style>
+	.timeline-controls {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: center;
+		gap: 0.75em 1em;
+		margin-block-start: 1em;
+
+		&[hidden] {
+			display: none;
+		}
+
+		& input {
+			flex: 1 1 12em;
+			max-inline-size: 24em;
+			accent-color: var(--color-accent);
+		}
+
+		& output {
+			min-inline-size: 11em;
+			color: var(--color-text-strong);
+			font-variant-numeric: tabular-nums;
+		}
+	}
+
+	button {
+		padding: 0.35em 1.1em;
+		border: 1px solid var(--color-text-strong);
+		border-radius: 2em;
+		background: none;
+		color: var(--color-text-strong);
+		cursor: pointer;
+		letter-spacing: var(--tracking-wide);
+		text-transform: uppercase;
+		font-size: 0.8em;
+
+		&:hover {
+			border-color: var(--color-accent);
+			color: var(--color-accent);
+		}
+	}
+
+	.first-visits {
+		display: grid;
+		gap: 0.75em;
+		max-inline-size: 36em;
+		margin: 1.5em auto;
+		padding: 0;
+		list-style: none;
+		text-align: start;
+
+		& li {
+			display: grid;
+			grid-template-columns: 4em 1fr;
+			gap: 1em;
+			padding-block-end: 0.75em;
+			border-block-end: 1px dotted var(--color-border);
+		}
+
+		& .year {
+			color: var(--color-accent);
+			font-variant-numeric: tabular-nums;
+		}
+	}
+
+	.note {
+		color: var(--color-muted);
+		font-size: 0.9em;
+	}
+</style>

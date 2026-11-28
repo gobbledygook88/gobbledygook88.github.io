@@ -1,0 +1,24 @@
+---
+/**
+ * One of the logbook's ink maps (public/travel/logbook/<name>.svg), loaded
+ * into the page when it's scrolled near so the pages' styles and scripts can
+ * reach inside it. Its space is kept from the start, so nothing jumps.
+ */
+import { statistics } from "../../lib/logbook";
+
+interface Props {
+	name: keyof typeof statistics.maps;
+	/** Accessible name of the figure, e.g. "Map of countries visited" */
+	label: string;
+	/** Hooks for the pages' scripts, e.g. "timeline" or "flights" */
+	variant?: string;
+}
+
+const { name, label, variant } = Astro.props;
+const { width, height } = statistics.maps[name];
+---
+
+<figure class="svg-map" aria-label={label} data-svg-map={`/travel/logbook/${name}.svg`} data-variant={variant}>
+	<div class="svg-map-canvas" style={`aspect-ratio: ${width} / ${height}`}></div>
+	<figcaption><slot /></figcaption>
+</figure>

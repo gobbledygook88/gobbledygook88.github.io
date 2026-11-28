@@ -1,0 +1,30 @@
+---
+/** A list of labelled values, each with a bar sized against the largest */
+import { formatNumber } from "../../lib/logbook";
+
+interface Props {
+	label: string;
+	/** Each bar is sized against `outOf` when given, otherwise against the largest value */
+	items: { label: string; value: number; outOf?: number; unit?: string; note?: string }[];
+}
+
+const { label, items } = Astro.props;
+const largest = Math.max(...items.map(({ value }) => value), 1);
+---
+
+<ol class="bars" aria-label={label} data-reveal>
+	{
+		items.map((item) => (
+			<li style={`--share: ${item.value / (item.outOf ?? largest)}`}>
+				<span class="bar-label">{item.label}</span>
+				<span class="bar-value">
+					{formatNumber(item.value)}
+					{item.outOf !== undefined && ` of ${formatNumber(item.outOf)}`}
+					{item.unit && ` ${item.unit}`}
+				</span>
+				{item.note && <span class="bar-note">{item.note}</span>}
+				<span class="bar" aria-hidden="true" />
+			</li>
+		))
+	}
+</ol>

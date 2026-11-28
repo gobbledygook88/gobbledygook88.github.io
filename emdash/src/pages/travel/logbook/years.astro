@@ -1,0 +1,213 @@
+---
+/** Each year of the logbook: how busy, how far, and where it went. */
+import LogbookLayout from "../../../components/logbook/LogbookLayout.astro";
+import { formatMonth, formatNumber, inGap, longGaps, statistics } from "../../../lib/logbook";
+
+const { years, coverage } = statistics;
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const busiestMonth = Math.max(...years.flatMap(({ months }) => months), 1);
+const furthestYear = Math.max(...years.map(({ kilometres }) => kilometres), 1);
+const gaps = longGaps();
+---
+
+<LogbookLayout
+	chapter="/travel/logbook/years/"
+	heading="Year by year"
+	description="Each year since 2013: places visited month by month, distance travelled and new countries."
+>
+	<Fragment slot="lede">
+		<p>
+			From {coverage.from && formatMonth(coverage.from)} to {coverage.to && formatMonth(coverage.to)}, month by
+			month. The darker the square, the more places I went that month.
+		</p>
+		{
+			gaps.length > 0 && (
+				<p class="gap-note">
+					<span class="swatch" aria-hidden="true" /> No record:{" "}
+					{gaps.map(({ from, to }) => `${formatMonth(from)} to ${formatMonth(to)}`).join(", ")}.
+				</p>
+			)
+		}
+	</Fragment>
+
+	<ol class="years">
+		{
+			[...years].reverse().map((year) => (
+				<li data-reveal>
+					<article aria-labelledby={`year-${year.year}`}>
+						<h2 id={`year-${year.year}`}>{year.year}</h2>
+						<ol class="months" aria-label={`Visits each month of ${year.year}`}>
+							{year.months.map((visits, month) => {
+								const key = `${year.year}-${String(month + 1).padStart(2, "0")}`;
+								const gap = visits === 0 && inGap(key);
+								return (
+									<li
+										class:list={{ gap }}
+										style={`--level: ${visits / busiestMonth}`}
+										title={`${MONTHS[month]}: ${gap ? "no record" : `${visits} visits`}`}
+									>
+										<span class="visually-hidden">
+											{MONTHS[month]}: {gap ? "no record" : `${visits} visits`}
+										</span>
+									</li>
+								);
+							})}
+						</ol>
+						<dl class="year-figures">
+							<div>
+								<dt>Places</dt>
+								<dd>{formatNumber(year.places)}</dd>
+							</div>
+							<div>
+								<dt>New</dt>
+								<dd>{formatNumber(year.new_places)}</dd>
+							</div>
+							<div>
+								<dt>Travelled</dt>
+								<dd>{formatNumber(year.kilometres)} km</dd>
+							</div>
+							<div>
+								<dt>Flights</dt>
+								<dd>{formatNumber(year.flights)}</dd>
+							</div>
+						</dl>
+						<div class="distance" style={`--share: ${year.kilometres / furthestYear}`} aria-hidden="true" />
+						{year.countries.length > 0 && (
+							<p class="countries">
+								{year.countries.map((country, index) => (
+									<>
+										{index > 0 && ", "}
+										{year.new_countries.includes(country) ? (
+											<strong title="First visit">{country}</strong>
+										) : (
+											country
+										)}
+									</>
+								))}
+							</p>
+						)}
+					</article>
+				</li>
+			))
+		}
+	</ol>
+	<p class="key"><strong>Bold</strong>: a country's first visit.</p>
+</LogbookLayout>
+
+<style>
+	.gap-note {
+		color: var(--color-muted);
+		font-size: 0.9em;
+	}
+
+	.swatch {
+		display: inline-block;
+		inline-size: 0.9em;
+		block-size: 0.9em;
+		vertical-align: -0.1em;
+		background: repeating-linear-gradient(45deg, var(--color-border) 0 2px, transparent 2px 5px);
+		border: 1px solid var(--color-border);
+	}
+
+	.years {
+		display: grid;
+		gap: 2.5em;
+		max-inline-size: 40em;
+		margin: 2em auto;
+		padding: 0;
+		list-style: none;
+	}
+
+	article {
+		display: grid;
+		gap: 0.75em;
+		text-align: start;
+
+		& h2 {
+			margin: 0;
+			color: var(--color-text-strong);
+			font-size: 1.6em;
+			font-variant-numeric: tabular-nums;
+			letter-spacing: normal;
+		}
+	}
+
+	.months {
+		display: grid;
+		grid-template-columns: repeat(12, 1fr);
+		gap: 3px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+
+		& li {
+			aspect-ratio: 1;
+			border-radius: 2px;
+			background: color-mix(in srgb, var(--color-accent) calc(8% + var(--level) * 92%), var(--color-background));
+		}
+
+		& li.gap {
+			background: repeating-linear-gradient(45deg, var(--color-border) 0 2px, transparent 2px 5px);
+		}
+	}
+
+	.year-figures {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5em 1.5em;
+		margin: 0;
+
+		& div {
+			display: flex;
+			gap: 0.4em;
+			align-items: baseline;
+		}
+
+		& dt {
+			color: var(--color-muted);
+			font-size: 0.8em;
+			letter-spacing: var(--tracking-wide);
+			text-transform: uppercase;
+		}
+
+		& dd {
+			margin: 0;
+			color: var(--color-text-strong);
+			font-variant-numeric: tabular-nums;
+		}
+	}
+
+	/* How far I travelled that year, against the furthest year */
+	.distance {
+		block-size: 3px;
+		inline-size: calc(var(--share) * 100%);
+		background: var(--color-accent);
+		border-radius: 2px;
+		transform-origin: left;
+		transition: transform 900ms cubic-bezier(0.2, 0.7, 0.2, 1);
+	}
+
+	:global(.logbook.has-motion) li:not(:global(.is-revealed)) .distance {
+		transform: scaleX(0);
+	}
+
+	.countries {
+		margin: 0;
+		max-inline-size: none;
+		text-align: start;
+
+		& strong {
+			color: var(--color-text-strong);
+			font-weight: bold;
+		}
+	}
+
+	.key {
+		color: var(--color-muted);
+		font-size: 0.85em;
+
+		& strong {
+			color: var(--color-text-strong);
+		}
+	}
+</style>

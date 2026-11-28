@@ -1,19 +1,1287 @@
 {
-	"num_continents": 4,
-	"num_countries": 26,
-	"num_cities": 453,
-	"num_countries_per_continent": {
-		"Asia": 7,
-		"Europe": 15,
-		"North America": 2,
-		"Oceania": 2
+	"coverage": {
+		"from": "2013-04",
+		"to": "2026-11",
+		"gaps": [
+			{
+				"from": "2013-05",
+				"to": "2013-10"
+			},
+			{
+				"from": "2025-02",
+				"to": "2026-05"
+			}
+		]
 	},
-	"num_uk_counties": 78,
-	"num_london_boroughs": 28,
-	"visited_city_of_london": true,
-	"num_usa_states": 10,
-	"most_northern_place": "Tromsø Airport",
-	"most_southern_place": "Alpine Centre Cafe & Bar",
-	"most_western_place": "The Snug Cafe",
-	"most_eastern_place": "Weta Cave"
+	"totals": {
+		"countries": 26,
+		"continents": 4,
+		"cities": 453,
+		"places": 3687,
+		"visits": 15343,
+		"journeys": 19555,
+		"kilometres": 399399,
+		"flights": 78
+	},
+	"continents": [
+		{
+			"name": "Europe",
+			"countries": [
+				"Austria",
+				"Belgium",
+				"Croatia",
+				"Denmark",
+				"France",
+				"Germany",
+				"Hungary",
+				"Italy",
+				"Norway",
+				"Poland",
+				"Portugal",
+				"Spain",
+				"Sweden",
+				"Switzerland",
+				"United Kingdom"
+			]
+		},
+		{
+			"name": "Asia",
+			"countries": [
+				"China",
+				"Hong Kong",
+				"India",
+				"Japan",
+				"South Korea",
+				"United Arab Emirates",
+				"Vietnam"
+			]
+		},
+		{
+			"name": "North America",
+			"countries": [
+				"Canada",
+				"United States of America"
+			]
+		},
+		{
+			"name": "Oceania",
+			"countries": [
+				"Australia",
+				"New Zealand"
+			]
+		}
+	],
+	"countries": [
+		{
+			"code": "GB",
+			"name": "United Kingdom",
+			"continent": "Europe",
+			"first_visit": "2013-04",
+			"places": 2407
+		},
+		{
+			"code": "CA",
+			"name": "Canada",
+			"continent": "North America",
+			"first_visit": "2014-09",
+			"places": 44
+		},
+		{
+			"code": "FR",
+			"name": "France",
+			"continent": "Europe",
+			"first_visit": "2015-10",
+			"places": 43
+		},
+		{
+			"code": "CN",
+			"name": "China",
+			"continent": "Asia",
+			"first_visit": "2016-11",
+			"places": 33
+		},
+		{
+			"code": "US",
+			"name": "United States of America",
+			"continent": "North America",
+			"first_visit": "2017-03",
+			"places": 219
+		},
+		{
+			"code": "IT",
+			"name": "Italy",
+			"continent": "Europe",
+			"first_visit": "2017-05",
+			"places": 38
+		},
+		{
+			"code": "AT",
+			"name": "Austria",
+			"continent": "Europe",
+			"first_visit": "2017-08",
+			"places": 63
+		},
+		{
+			"code": "HR",
+			"name": "Croatia",
+			"continent": "Europe",
+			"first_visit": "2017-08",
+			"places": 26
+		},
+		{
+			"code": "ES",
+			"name": "Spain",
+			"continent": "Europe",
+			"first_visit": "2018-04",
+			"places": 115
+		},
+		{
+			"code": "DE",
+			"name": "Germany",
+			"continent": "Europe",
+			"first_visit": "2018-04",
+			"places": 43
+		},
+		{
+			"code": "PL",
+			"name": "Poland",
+			"continent": "Europe",
+			"first_visit": "2018-12",
+			"places": 73
+		},
+		{
+			"code": "KR",
+			"name": "South Korea",
+			"continent": "Asia",
+			"first_visit": "2019-03",
+			"places": 89
+		},
+		{
+			"code": "JP",
+			"name": "Japan",
+			"continent": "Asia",
+			"first_visit": "2019-04",
+			"places": 163
+		},
+		{
+			"code": "PT",
+			"name": "Portugal",
+			"continent": "Europe",
+			"first_visit": "2022-08",
+			"places": 32
+		},
+		{
+			"code": "AE",
+			"name": "United Arab Emirates",
+			"continent": "Asia",
+			"first_visit": "2022-11",
+			"places": 2
+		},
+		{
+			"code": "IN",
+			"name": "India",
+			"continent": "Asia",
+			"first_visit": "2022-11",
+			"places": 23
+		},
+		{
+			"code": "BE",
+			"name": "Belgium",
+			"continent": "Europe",
+			"first_visit": "2022-12",
+			"places": 7
+		},
+		{
+			"code": "HU",
+			"name": "Hungary",
+			"continent": "Europe",
+			"first_visit": "2022-12",
+			"places": 20
+		},
+		{
+			"code": "CH",
+			"name": "Switzerland",
+			"continent": "Europe",
+			"first_visit": "2024-07",
+			"places": 22
+		},
+		{
+			"code": "DK",
+			"name": "Denmark",
+			"continent": "Europe",
+			"first_visit": "2024-07",
+			"places": 29
+		},
+		{
+			"code": "NO",
+			"name": "Norway",
+			"continent": "Europe",
+			"first_visit": "2024-07",
+			"places": 37
+		},
+		{
+			"code": "SE",
+			"name": "Sweden",
+			"continent": "Europe",
+			"first_visit": "2024-07",
+			"places": 5
+		},
+		{
+			"code": "AU",
+			"name": "Australia",
+			"continent": "Oceania",
+			"first_visit": "2024-11",
+			"places": 47
+		},
+		{
+			"code": "NZ",
+			"name": "New Zealand",
+			"continent": "Oceania",
+			"first_visit": "2024-11",
+			"places": 43
+		},
+		{
+			"code": "HK",
+			"name": "Hong Kong",
+			"continent": "Asia",
+			"first_visit": "2024-12",
+			"places": 35
+		},
+		{
+			"code": "VN",
+			"name": "Vietnam",
+			"continent": "Asia",
+			"first_visit": "2024-12",
+			"places": 28
+		}
+	],
+	"journeys": {
+		"modes": [
+			{
+				"mode": "flight",
+				"label": "Flying",
+				"kilometres": 273591,
+				"journeys": 90
+			},
+			{
+				"mode": "train",
+				"label": "Train",
+				"kilometres": 38188,
+				"journeys": 1101
+			},
+			{
+				"mode": "subway",
+				"label": "Underground",
+				"kilometres": 30529,
+				"journeys": 3224
+			},
+			{
+				"mode": "unknown",
+				"label": "Not sure",
+				"kilometres": 23231,
+				"journeys": 5343
+			},
+			{
+				"mode": "car",
+				"label": "Car",
+				"kilometres": 20686,
+				"journeys": 840
+			},
+			{
+				"mode": "walking",
+				"label": "Walking",
+				"kilometres": 8708,
+				"journeys": 8226
+			},
+			{
+				"mode": "bus",
+				"label": "Bus",
+				"kilometres": 3057,
+				"journeys": 654
+			},
+			{
+				"mode": "ferry",
+				"label": "Ferry",
+				"kilometres": 1235,
+				"journeys": 26
+			},
+			{
+				"mode": "tram",
+				"label": "Tram",
+				"kilometres": 144,
+				"journeys": 26
+			},
+			{
+				"mode": "running",
+				"label": "Running",
+				"kilometres": 12,
+				"journeys": 12
+			},
+			{
+				"mode": "cycling",
+				"label": "Cycling",
+				"kilometres": 7,
+				"journeys": 7
+			},
+			{
+				"mode": "taxi",
+				"label": "Taxi",
+				"kilometres": 7,
+				"journeys": 3
+			},
+			{
+				"mode": "gondola",
+				"label": "Cable car",
+				"kilometres": 2,
+				"journeys": 1
+			},
+			{
+				"mode": "boat",
+				"label": "Boat",
+				"kilometres": 1,
+				"journeys": 1
+			}
+		],
+		"earth_laps": 10,
+		"moon_share": 1.04,
+		"longest_walk": {
+			"date": "2024-07-29",
+			"kilometres": 40
+		},
+		"longest_flights": [
+			{
+				"date": "2024-12-29",
+				"from": "Hong Kong",
+				"to": "London",
+				"kilometres": 9631
+			},
+			{
+				"date": "2019-04-12",
+				"from": "Tokyo",
+				"to": "London",
+				"kilometres": 9592
+			},
+			{
+				"date": "2019-03-30",
+				"from": "London",
+				"to": "South Korea",
+				"kilometres": 8861
+			},
+			{
+				"date": "2017-04-03",
+				"from": "San Francisco",
+				"to": "London",
+				"kilometres": 8639
+			},
+			{
+				"date": "2017-03-25",
+				"from": "London",
+				"to": "San Francisco",
+				"kilometres": 8636
+			}
+		]
+	},
+	"places": {
+		"public": 3498,
+		"kinds": [
+			{
+				"kind": "food",
+				"label": "Food",
+				"places": 898,
+				"types": [
+					{
+						"label": "Restaurants",
+						"places": 99
+					},
+					{
+						"label": "Cafés",
+						"places": 84
+					},
+					{
+						"label": "Coffee shops",
+						"places": 75
+					},
+					{
+						"label": "Italian restaurants",
+						"places": 41
+					}
+				]
+			},
+			{
+				"kind": "transport",
+				"label": "Getting around",
+				"places": 563,
+				"types": [
+					{
+						"label": "Stations",
+						"places": 160
+					},
+					{
+						"label": "Underground stations",
+						"places": 110
+					},
+					{
+						"label": "Train stations",
+						"places": 94
+					},
+					{
+						"label": "Bus stops",
+						"places": 61
+					}
+				]
+			},
+			{
+				"kind": "shops",
+				"label": "Shops",
+				"places": 547,
+				"types": [
+					{
+						"label": "Shopping centres",
+						"places": 101
+					},
+					{
+						"label": "Supermarkets",
+						"places": 95
+					},
+					{
+						"label": "Clothing stores",
+						"places": 46
+					},
+					{
+						"label": "Markets",
+						"places": 42
+					}
+				]
+			},
+			{
+				"kind": "culture",
+				"label": "Culture and sights",
+				"places": 411,
+				"types": [
+					{
+						"label": "Sights",
+						"places": 115
+					},
+					{
+						"label": "Historical landmarks",
+						"places": 45
+					},
+					{
+						"label": "Museums",
+						"places": 31
+					},
+					{
+						"label": "Theatres",
+						"places": 21
+					}
+				]
+			},
+			{
+				"kind": "drink",
+				"label": "Drinks",
+				"places": 204,
+				"types": [
+					{
+						"label": "Pubs",
+						"places": 103
+					},
+					{
+						"label": "Bars",
+						"places": 34
+					},
+					{
+						"label": "Cocktail bars",
+						"places": 27
+					},
+					{
+						"label": "Wine bars",
+						"places": 12
+					}
+				]
+			},
+			{
+				"kind": "stays",
+				"label": "Places to stay",
+				"places": 157,
+				"types": [
+					{
+						"label": "Hotels",
+						"places": 130
+					},
+					{
+						"label": "Places to stay",
+						"places": 11
+					},
+					{
+						"label": "Campgrounds",
+						"places": 4
+					},
+					{
+						"label": "Hostels",
+						"places": 3
+					}
+				]
+			},
+			{
+				"kind": "nature",
+				"label": "Parks and nature",
+				"places": 151,
+				"types": [
+					{
+						"label": "Parks",
+						"places": 92
+					},
+					{
+						"label": "Gardens",
+						"places": 25
+					},
+					{
+						"label": "Botanical gardens",
+						"places": 7
+					},
+					{
+						"label": "Playgrounds",
+						"places": 6
+					}
+				]
+			},
+			{
+				"kind": "work",
+				"label": "Work and study",
+				"places": 84,
+				"types": [
+					{
+						"label": "Offices",
+						"places": 30
+					},
+					{
+						"label": "Universities",
+						"places": 23
+					},
+					{
+						"label": "Coworking spaces",
+						"places": 14
+					},
+					{
+						"label": "Primary schools",
+						"places": 7
+					}
+				]
+			},
+			{
+				"kind": "services",
+				"label": "Services",
+				"places": 63,
+				"types": [
+					{
+						"label": "Finance",
+						"places": 16
+					},
+					{
+						"label": "Banks",
+						"places": 9
+					},
+					{
+						"label": "General hospitals",
+						"places": 9
+					},
+					{
+						"label": "Post offices",
+						"places": 6
+					}
+				]
+			},
+			{
+				"kind": "active",
+				"label": "Sport and wellbeing",
+				"places": 37,
+				"types": [
+					{
+						"label": "Gyms",
+						"places": 7
+					},
+					{
+						"label": "Sports complexes",
+						"places": 5
+					},
+					{
+						"label": "Athletic fields",
+						"places": 4
+					},
+					{
+						"label": "Stadiums",
+						"places": 3
+					}
+				]
+			}
+		],
+		"favourites": [
+			{
+				"name": "Wimbledon Leisure Centre and Spa",
+				"where": "London, United Kingdom",
+				"visits": 47
+			},
+			{
+				"name": "Lidl",
+				"where": "London, United Kingdom",
+				"visits": 46
+			},
+			{
+				"name": "Waitrose & Partners",
+				"where": "London, United Kingdom",
+				"visits": 39
+			},
+			{
+				"name": "Whitecross Market",
+				"where": "London, United Kingdom",
+				"visits": 38
+			},
+			{
+				"name": "Sainsbury's",
+				"where": "London, United Kingdom",
+				"visits": 36
+			},
+			{
+				"name": "Sainsbury's Local",
+				"where": "London, United Kingdom",
+				"visits": 32
+			},
+			{
+				"name": "ODEON Wimbledon",
+				"where": "London, United Kingdom",
+				"visits": 27
+			},
+			{
+				"name": "Creovation",
+				"where": "London, United Kingdom",
+				"visits": 26
+			},
+			{
+				"name": "Premier Inn London Kensington Olympia",
+				"where": "London, United Kingdom",
+				"visits": 25
+			},
+			{
+				"name": "Whole Foods Market",
+				"where": "London, United Kingdom",
+				"visits": 25
+			}
+		],
+		"furthest": {
+			"north": {
+				"name": "Tromsø Airport",
+				"where": "Tromsø, Norway",
+				"latitude": 69.6798655,
+				"longitude": 18.9073014
+			},
+			"south": {
+				"name": "Alpine Centre Cafe & Bar",
+				"where": "Southland, New Zealand",
+				"latitude": -45.4225807,
+				"longitude": 167.7318115
+			},
+			"west": {
+				"name": "The Snug Cafe",
+				"where": "Bowen Island, Canada",
+				"latitude": 49.3795146,
+				"longitude": -123.3350112
+			},
+			"east": {
+				"name": "Weta Cave",
+				"where": "Wellington, New Zealand",
+				"latitude": -41.3063939,
+				"longitude": 174.8242868
+			}
+		}
+	},
+	"years": [
+		{
+			"year": 2013,
+			"visits": 55,
+			"places": 24,
+			"new_places": 24,
+			"kilometres": 105,
+			"flights": 0,
+			"countries": [
+				"United Kingdom"
+			],
+			"new_countries": [
+				"United Kingdom"
+			],
+			"months": [
+				0,
+				0,
+				0,
+				1,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				28,
+				26
+			]
+		},
+		{
+			"year": 2014,
+			"visits": 828,
+			"places": 161,
+			"new_places": 150,
+			"kilometres": 64555,
+			"flights": 2,
+			"countries": [
+				"Canada",
+				"United Kingdom"
+			],
+			"new_countries": [
+				"Canada"
+			],
+			"months": [
+				59,
+				61,
+				58,
+				52,
+				78,
+				76,
+				94,
+				72,
+				66,
+				65,
+				63,
+				84
+			]
+		},
+		{
+			"year": 2015,
+			"visits": 1203,
+			"places": 325,
+			"new_places": 263,
+			"kilometres": 9104,
+			"flights": 0,
+			"countries": [
+				"France",
+				"United Kingdom"
+			],
+			"new_countries": [
+				"France"
+			],
+			"months": [
+				69,
+				55,
+				63,
+				27,
+				64,
+				100,
+				128,
+				126,
+				106,
+				162,
+				148,
+				155
+			]
+		},
+		{
+			"year": 2016,
+			"visits": 1604,
+			"places": 311,
+			"new_places": 240,
+			"kilometres": 7105,
+			"flights": 0,
+			"countries": [
+				"China",
+				"United Kingdom"
+			],
+			"new_countries": [
+				"China"
+			],
+			"months": [
+				169,
+				161,
+				177,
+				159,
+				164,
+				110,
+				161,
+				171,
+				140,
+				110,
+				60,
+				22
+			]
+		},
+		{
+			"year": 2017,
+			"visits": 2097,
+			"places": 584,
+			"new_places": 462,
+			"kilometres": 36322,
+			"flights": 8,
+			"countries": [
+				"Austria",
+				"Croatia",
+				"Italy",
+				"United Kingdom",
+				"United States of America"
+			],
+			"new_countries": [
+				"United States of America",
+				"Italy",
+				"Austria",
+				"Croatia"
+			],
+			"months": [
+				145,
+				101,
+				229,
+				168,
+				210,
+				211,
+				228,
+				261,
+				144,
+				124,
+				126,
+				150
+			]
+		},
+		{
+			"year": 2018,
+			"visits": 1246,
+			"places": 446,
+			"new_places": 301,
+			"kilometres": 18244,
+			"flights": 6,
+			"countries": [
+				"Austria",
+				"Germany",
+				"Poland",
+				"Spain",
+				"United Kingdom"
+			],
+			"new_countries": [
+				"Spain",
+				"Germany",
+				"Poland"
+			],
+			"months": [
+				114,
+				74,
+				83,
+				138,
+				129,
+				110,
+				76,
+				109,
+				112,
+				82,
+				99,
+				120
+			]
+		},
+		{
+			"year": 2019,
+			"visits": 1589,
+			"places": 543,
+			"new_places": 421,
+			"kilometres": 38154,
+			"flights": 7,
+			"countries": [
+				"Japan",
+				"Poland",
+				"South Korea",
+				"United Kingdom"
+			],
+			"new_countries": [
+				"South Korea",
+				"Japan"
+			],
+			"months": [
+				102,
+				87,
+				108,
+				213,
+				105,
+				101,
+				142,
+				164,
+				129,
+				137,
+				127,
+				174
+			]
+		},
+		{
+			"year": 2020,
+			"visits": 739,
+			"places": 279,
+			"new_places": 142,
+			"kilometres": 6988,
+			"flights": 2,
+			"countries": [
+				"Poland",
+				"United Kingdom"
+			],
+			"new_countries": [],
+			"months": [
+				162,
+				143,
+				97,
+				4,
+				7,
+				3,
+				12,
+				49,
+				81,
+				46,
+				41,
+				94
+			]
+		},
+		{
+			"year": 2021,
+			"visits": 987,
+			"places": 370,
+			"new_places": 242,
+			"kilometres": 8912,
+			"flights": 2,
+			"countries": [
+				"Spain",
+				"United Kingdom"
+			],
+			"new_countries": [],
+			"months": [
+				30,
+				38,
+				56,
+				107,
+				103,
+				102,
+				89,
+				110,
+				110,
+				72,
+				91,
+				79
+			]
+		},
+		{
+			"year": 2022,
+			"visits": 1468,
+			"places": 561,
+			"new_places": 384,
+			"kilometres": 41385,
+			"flights": 12,
+			"countries": [
+				"Austria",
+				"Belgium",
+				"Germany",
+				"Hungary",
+				"India",
+				"Portugal",
+				"South Korea",
+				"United Arab Emirates",
+				"United Kingdom"
+			],
+			"new_countries": [
+				"Portugal",
+				"United Arab Emirates",
+				"India",
+				"Belgium",
+				"Hungary"
+			],
+			"months": [
+				55,
+				97,
+				88,
+				84,
+				124,
+				122,
+				121,
+				188,
+				151,
+				157,
+				131,
+				150
+			]
+		},
+		{
+			"year": 2023,
+			"visits": 1488,
+			"places": 569,
+			"new_places": 378,
+			"kilometres": 64189,
+			"flights": 12,
+			"countries": [
+				"Canada",
+				"India",
+				"Poland",
+				"Spain",
+				"United Kingdom",
+				"United States of America"
+			],
+			"new_countries": [],
+			"months": [
+				137,
+				91,
+				89,
+				95,
+				143,
+				168,
+				131,
+				133,
+				145,
+				122,
+				116,
+				118
+			]
+		},
+		{
+			"year": 2024,
+			"visits": 1445,
+			"places": 753,
+			"new_places": 570,
+			"kilometres": 92692,
+			"flights": 22,
+			"countries": [
+				"Australia",
+				"Denmark",
+				"Germany",
+				"Hong Kong",
+				"Japan",
+				"New Zealand",
+				"Norway",
+				"Poland",
+				"Spain",
+				"Sweden",
+				"Switzerland",
+				"United Kingdom",
+				"United States of America",
+				"Vietnam"
+			],
+			"new_countries": [
+				"Switzerland",
+				"Denmark",
+				"Norway",
+				"Sweden",
+				"Australia",
+				"New Zealand",
+				"Hong Kong",
+				"Vietnam"
+			],
+			"months": [
+				111,
+				95,
+				111,
+				106,
+				142,
+				103,
+				180,
+				123,
+				82,
+				114,
+				130,
+				148
+			]
+		},
+		{
+			"year": 2025,
+			"visits": 24,
+			"places": 16,
+			"new_places": 6,
+			"kilometres": 135,
+			"flights": 0,
+			"countries": [
+				"United Kingdom"
+			],
+			"new_countries": [],
+			"months": [
+				24,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0
+			]
+		},
+		{
+			"year": 2026,
+			"visits": 570,
+			"places": 176,
+			"new_places": 104,
+			"kilometres": 11508,
+			"flights": 5,
+			"countries": [
+				"Denmark",
+				"Portugal",
+				"Spain",
+				"Sweden",
+				"United Kingdom"
+			],
+			"new_countries": [],
+			"months": [
+				0,
+				0,
+				0,
+				0,
+				0,
+				12,
+				144,
+				112,
+				108,
+				95,
+				99,
+				0
+			]
+		}
+	],
+	"regions": {
+		"uk_counties": [
+			"Barnet",
+			"Bexley",
+			"Birmingham",
+			"Brent",
+			"Brighton and Hove",
+			"Bromley",
+			"Buckinghamshire",
+			"Caerphilly",
+			"Cambridgeshire",
+			"Camden",
+			"Cardiff",
+			"City of Edinburgh",
+			"City of London",
+			"Clackmannanshire",
+			"Coventry",
+			"Croydon",
+			"Derbyshire",
+			"Devon",
+			"Ealing",
+			"East Sussex",
+			"Enfield",
+			"Essex",
+			"Falkirk",
+			"Fife",
+			"Glasgow City",
+			"Gloucestershire",
+			"Greenwich",
+			"Hackney",
+			"Hammersmith and Fulham",
+			"Hampshire",
+			"Haringey",
+			"Harrow",
+			"Herefordshire, County of",
+			"Hertfordshire",
+			"Hillingdon",
+			"Hounslow",
+			"Islington",
+			"Kensington and Chelsea",
+			"Kent",
+			"Kingston upon Thames",
+			"Lambeth",
+			"Lancashire",
+			"Lewisham",
+			"Luton",
+			"Manchester",
+			"Merton",
+			"Monmouthshire",
+			"Neath Port Talbot",
+			"Newham",
+			"Newport",
+			"Nottingham",
+			"Nottinghamshire",
+			"Oxfordshire",
+			"Portsmouth",
+			"Powys",
+			"Reading",
+			"Rhondda Cynon Taf",
+			"Richmond upon Thames",
+			"Salford",
+			"Sheffield",
+			"Southampton",
+			"Southwark",
+			"Stirling",
+			"Stockport",
+			"Sunderland",
+			"Surrey",
+			"Swindon",
+			"Tower Hamlets",
+			"Waltham Forest",
+			"Wandsworth",
+			"Warwickshire",
+			"West Berkshire",
+			"West Dunbartonshire",
+			"West Sussex",
+			"Westminster",
+			"Wiltshire",
+			"Windsor and Maidenhead",
+			"Worcestershire"
+		],
+		"london_boroughs": [
+			"Barnet",
+			"Bexley",
+			"Brent",
+			"Bromley",
+			"Camden",
+			"Croydon",
+			"Ealing",
+			"Enfield",
+			"Greenwich",
+			"Hackney",
+			"Hammersmith and Fulham",
+			"Haringey",
+			"Harrow",
+			"Hillingdon",
+			"Hounslow",
+			"Islington",
+			"Kensington and Chelsea",
+			"Kingston upon Thames",
+			"Lambeth",
+			"Lewisham",
+			"Merton",
+			"Newham",
+			"Richmond upon Thames",
+			"Southwark",
+			"Tower Hamlets",
+			"Waltham Forest",
+			"Wandsworth",
+			"Westminster"
+		],
+		"city_of_london": true,
+		"us_states": [
+			"Arizona",
+			"California",
+			"Florida",
+			"Louisiana",
+			"Nevada",
+			"New Jersey",
+			"New Mexico",
+			"New York",
+			"Texas",
+			"Utah"
+		]
+	},
+	"maps": {
+		"world": {
+			"width": 1000,
+			"height": 443
+		},
+		"uk-counties": {
+			"width": 600,
+			"height": 1090
+		},
+		"london-boroughs": {
+			"width": 600,
+			"height": 463
+		},
+		"us-states": {
+			"width": 600,
+			"height": 373
+		}
+	}
 }
