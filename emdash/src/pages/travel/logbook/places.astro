@@ -23,8 +23,8 @@ const compass = [
 >
 	<Fragment slot="lede">
 		<p>
-			{formatNumber(totals.places)} places in {formatNumber(totals.cities)} cities. The map shows how many were in
-			each area, never exactly where: homes and the places I go every week stay off it altogether.
+			{formatNumber(totals.places)} places in {formatNumber(totals.cities)} cities. The map counts how many were
+			around each spot, never exactly where: homes and the places I go every week stay off it altogether.
 		</p>
 	</Fragment>
 
@@ -39,8 +39,8 @@ const compass = [
 
 	<section aria-labelledby="map">
 		<h2 id="map">Everywhere</h2>
-		<LogbookMap label="Map of places visited" layer="logbook_places.json" kind="grid" />
-		<p class="hint">The bigger the dot, the more places. Zoom in for more detail.</p>
+		<LogbookMap label="Map of places visited" layer="logbook_places.json" kind="clusters" />
+		<p class="hint">Each circle counts the places around it. Select one to zoom in.</p>
 	</section>
 
 	<section aria-labelledby="kinds">

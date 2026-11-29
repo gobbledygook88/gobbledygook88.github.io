@@ -8,6 +8,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { before, describe, test } from "node:test";
 import { GOOGLE_PLACES } from "./google-places.ts";
+import { kilometresBetween } from "../page-data/statistics.ts";
 import { fixture, newDatabase, newFolder, startFakePlaces, update } from "./support.ts";
 
 const EXPORTS = [
@@ -34,7 +35,7 @@ describe("building the logbook pages' data", () => {
 
 	const statistics = async () => JSON.parse(await readFile(join(site, "src/data/logbook-statistics.json"), "utf8"));
 	const layerFile = (name: string) => readFile(join(site, "public/travel/logbook", name), "utf8");
-	/** The places map: per zoom level, grid cells of [latitude, longitude, places] */
+	/** The places map: per zoom level, clusters of [latitude, longitude, places] */
 	const placeGrid = async (): Promise<{ zooms: Record<string, [number, number, number][]> }> =>
 		JSON.parse(await layerFile("logbook_places.json"));
 	/** The names of the areas a map marks as visited */
@@ -108,14 +109,30 @@ describe("building the logbook pages' data", () => {
 			}
 		});
 
-		test("maps places as clusters on a grid, never where they actually are", async () => {
-			const grid = await placeGrid();
-			const closest = Object.values(grid.zooms).at(-1) ?? [];
+		test("gathers nearby places into clusters that sit where those places are", async () => {
+			const { zooms } = await placeGrid();
 			const museum = { latitude: 51.5194, longitude: -0.127 };
 
-			assert.ok(closest.length > 0);
-			assert.ok(closest.every(([latitude, longitude]) => latitude !== museum.latitude || longitude !== museum.longitude));
-			assert.doesNotMatch(JSON.stringify(grid), /British Museum/);
+			// Zoomed out to the south of England, the British Museum, its café and Heathrow make one cluster
+			// in London (Brighton's pier is far enough away for its own)
+			const nearLondon = zooms[6].filter(([latitude, longitude]) => kilometresBetween(museum, { latitude, longitude }) < 30);
+			assert.deepEqual(
+				nearLondon.map(([, , places]) => places),
+				[3],
+			);
+		});
+
+		test("never shows exactly where a place is", async () => {
+			const { zooms } = await placeGrid();
+			const decimals = (degrees: number) => String(degrees).split(".")[1]?.length ?? 0;
+
+			for (const [zoom, clusters] of Object.entries(zooms)) {
+				for (const [latitude, longitude, places] of clusters) {
+					// A cluster of one or two places would sit on them: it's rounded to about a kilometre
+					if (places < 3) assert.ok(decimals(latitude) <= 2 && decimals(longitude) <= 2, `zoom ${zoom}`);
+				}
+			}
+			assert.doesNotMatch(JSON.stringify(zooms), /British Museum/);
 		});
 
 		test("groups the places by kind", async () => {
