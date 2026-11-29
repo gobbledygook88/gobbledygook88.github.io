@@ -44,10 +44,6 @@ export const formatDate = (date: string) =>
 
 const monthIndex = (month: string) => Number(month.slice(0, 4)) * 12 + Number(month.slice(5, 7));
 
-/** The stretches of six months or more with nothing recorded, worth a mention */
-export const longGaps = () =>
-	statistics.coverage.gaps.filter(({ from, to }) => monthIndex(to) - monthIndex(from) + 1 >= 6);
-
 /** Whether nothing was recorded in this month ("2025-03") */
 export const inGap = (month: string) =>
 	statistics.coverage.gaps.some(({ from, to }) => month >= from && month <= to);

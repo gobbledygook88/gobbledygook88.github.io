@@ -7,12 +7,11 @@ import Bars from "../../../components/logbook/Bars.astro";
 import Figures from "../../../components/logbook/Figures.astro";
 import LogbookLayout from "../../../components/logbook/LogbookLayout.astro";
 import SvgMap from "../../../components/logbook/SvgMap.astro";
-import { COUNTRIES_PER_CONTINENT, formatMonth, longGaps, statistics } from "../../../lib/logbook";
+import { COUNTRIES_PER_CONTINENT, formatMonth, statistics } from "../../../lib/logbook";
 
 const { totals, coverage, continents, countries } = statistics;
 const firstYear = Number(coverage.from?.slice(0, 4));
 const lastYear = Number(coverage.to?.slice(0, 4));
-const gaps = longGaps();
 
 const firstVisitsByYear = new Map<string, string[]>();
 for (const { name, first_visit } of countries) {
@@ -26,13 +25,6 @@ for (const { name, first_visit } of countries) {
 	heading="Where I've been"
 	description="Countries, cities and places I've visited since 2013, from my phone's location history."
 >
-	<Fragment slot="lede">
-		<p>
-			Since {coverage.from && formatMonth(coverage.from)} my phone has kept a quiet log of everywhere I've been.
-			This is what it remembers.
-		</p>
-	</Fragment>
-
 	<Figures
 		label="In numbers"
 		figures={[
@@ -46,9 +38,8 @@ for (const { name, first_visit } of countries) {
 
 	<section aria-labelledby="world">
 		<h2 id="world">The world, filling in</h2>
-		<p>Each country lights up in the year I first set foot in it.</p>
 		<SvgMap name="world" label="Map of countries visited" variant="timeline">
-			Countries visited, by the year of my first visit
+			Countries visited, by the year of my first visit since {firstYear}
 		</SvgMap>
 		<div class="timeline-controls" data-timeline hidden>
 			<button type="button" data-play aria-pressed="false">Play</button>
@@ -82,13 +73,10 @@ for (const { name, first_visit } of countries) {
 				))
 			}
 		</ol>
-		{
-			gaps.length > 0 && (
-				<p class="note">
-					My phone kept no record from {gaps.map(({ from, to }) => `${formatMonth(from)} to ${formatMonth(to)}`).join(" or ")}.
-				</p>
-			)
-		}
+		<p class="note">
+			Data collected via Google Timeline from {coverage.from && formatMonth(coverage.from)} to{" "}
+			{coverage.to && formatMonth(coverage.to)}
+		</p>
 	</section>
 </LogbookLayout>
 

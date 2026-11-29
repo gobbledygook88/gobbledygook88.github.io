@@ -1,49 +1,79 @@
 /**
- * Logbook maps. Each is created, and its (large) GeoJSON downloaded, only
- * when the reader scrolls near it.
- *
- * Layers come in three kinds:
- * - areas:  visited countries/states/counties/boroughs, outlined in orange
- * - places: thousands of named points, drawn as dots on one canvas
- * - pins:   a handful of named points with standard markers
- * Every named feature shows its name in a pop-up.
+ * The logbook's zoomable maps. Each is created, and its data downloaded, only
+ * when the reader scrolls near it. Both kinds draw the same orange dots:
+ * - grid: how many places are in each area (logbook_places.json, counts in
+ *   grid cells per zoom level), never where any one place is. A dot's size
+ *   follows its count, and the map can't zoom past the finest grid.
+ * - pins: a handful of named places (GeoJSON points), each with a pop-up
  */
 import L from "leaflet";
-import { ACCENT, createMap, fetchGeoJson, ICONS, viewFrom } from "./map-base";
+import { ACCENT, createMap, fetchGeoJson, viewFrom } from "./map-base";
 
-type LayerKind = "areas" | "places" | "pins";
+type MapKind = "grid" | "pins";
 
-const nameOf = (feature: GeoJSON.Feature | undefined): string | undefined =>
-	typeof feature?.properties?.name === "string" ? feature.properties.name : undefined;
+interface PlaceGrid {
+	minZoom: number;
+	maxZoom: number;
+	/** Per zoom level: [latitude, longitude, places] for each grid cell */
+	zooms: Record<string, [number, number, number][]>;
+}
 
-function layerFor(kind: LayerKind, geoJson: GeoJSON.GeoJsonObject): L.GeoJSON {
+const pinIcon = L.divIcon({ className: "logbook-pin", iconSize: [14, 14] });
+
+function showGrid(element: HTMLElement, grid: PlaceGrid) {
+	const map = createMap(element, viewFrom(element.dataset), { minZoom: grid.minZoom, maxZoom: grid.maxZoom });
 	const canvas = L.canvas();
+	const dots = L.layerGroup().addTo(map);
 
-	return L.geoJSON(geoJson, {
-		style: { color: ACCENT, weight: 1, opacity: 0.65, className: "visited" },
+	const draw = () => {
+		dots.clearLayers();
+		const zoom = Math.min(grid.maxZoom, Math.max(grid.minZoom, Math.round(map.getZoom())));
+		const cells = grid.zooms[zoom] ?? [];
+		const most = Math.max(1, ...cells.map(([, , places]) => places));
+		for (const [latitude, longitude, places] of cells) {
+			const share = Math.sqrt(places / most);
+			L.circleMarker([latitude, longitude], {
+				renderer: canvas,
+				radius: 4 + share * 14,
+				stroke: false,
+				fillColor: ACCENT,
+				fillOpacity: 0.3 + share * 0.45,
+			})
+				.bindPopup(`${places.toLocaleString("en-GB")} ${places === 1 ? "place" : "places"}`)
+				.addTo(dots);
+		}
+	};
+	map.on("zoomend", draw);
+
+	const finest = grid.zooms[grid.maxZoom] ?? [];
+	if (!viewFrom(element.dataset) && finest.length > 0) {
+		map.fitBounds(L.latLngBounds(finest.map(([latitude, longitude]) => [latitude, longitude])));
+	}
+	draw();
+}
+
+function showPins(element: HTMLElement, geoJson: GeoJSON.GeoJsonObject) {
+	const map = createMap(element, viewFrom(element.dataset));
+	const layer = L.geoJSON(geoJson, {
 		pointToLayer: (feature, latlng) => {
-			const name = nameOf(feature) ?? "";
-			return kind === "places"
-				? L.circleMarker(latlng, { renderer: canvas, radius: 3, color: ACCENT, weight: 1, fillOpacity: 0.65 })
-				: L.marker(latlng, { icon: ICONS.pin, alt: name, title: name });
+			const name = typeof feature.properties?.name === "string" ? feature.properties.name : "";
+			return L.marker(latlng, { icon: pinIcon, title: name, alt: name }).bindPopup(name);
 		},
-		onEachFeature: (feature, layer) => {
-			const name = nameOf(feature);
-			if (name) layer.bindPopup(name);
-		},
-	});
+	}).addTo(map);
+	if (!viewFrom(element.dataset)) map.fitBounds(layer.getBounds(), { padding: [20, 20] });
 }
 
 async function showLayer(element: HTMLElement) {
-	const map = createMap(element, viewFrom(element.dataset));
-	const { layerUrl, kind = "areas" } = element.dataset;
+	const { layerUrl, kind } = element.dataset;
 	if (!layerUrl) return;
 
+	if ((kind as MapKind) === "grid") {
+		const response = await fetch(layerUrl);
+		if (response.ok) showGrid(element, await response.json());
+		return;
+	}
 	const geoJson = await fetchGeoJson(layerUrl);
-	if (!geoJson) return;
-	const layer = layerFor(kind as LayerKind, geoJson).addTo(map);
-	// Keep a fixed starting view (e.g. the whole world) when one is given
-	if (!viewFrom(element.dataset)) map.fitBounds(layer.getBounds());
+	if (geoJson) showPins(element, geoJson);
 }
 
 export function initLogbookMaps(elements: Iterable<HTMLElement>) {

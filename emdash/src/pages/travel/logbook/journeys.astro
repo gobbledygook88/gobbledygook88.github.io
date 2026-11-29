@@ -30,13 +30,6 @@ const travelledTo = 64 + (560 - 64) * Math.min(moonShare, 1.1);
 	heading="Journeys"
 	description="How far I've travelled since 2013, and how: by train, on foot, and by air."
 >
-	<Fragment slot="lede">
-		<p>
-			Every walk, train, bus and flight my phone noticed adds up to {formatNumber(totals.kilometres)} km. That's{" "}
-			{journeys.earth_laps} times around the Earth, and {moonComparison}.
-		</p>
-	</Fragment>
-
 	<Figures
 		label="Journeys in numbers"
 		figures={[
@@ -82,7 +75,7 @@ const travelledTo = 64 + (560 - 64) * Math.min(moonShare, 1.1);
 
 	<section aria-labelledby="how">
 		<h2 id="how">How I get about</h2>
-		<p>Distance by the way I travelled, as my phone guessed it.</p>
+		<p>Distance by mode of transport</p>
 		<Bars
 			label="Distance by way of travelling"
 			items={[
@@ -113,7 +106,7 @@ const travelledTo = 64 + (560 - 64) * Math.min(moonShare, 1.1);
 			longest:
 		</p>
 		<SvgMap name="world" label="Map of flights" variant="flights">Every flight, drawn along its great circle</SvgMap>
-		<ol class="longest-flights" aria-label="The longest flights">
+		<ol class="longest-journeys" aria-label="The longest flights">
 			{
 				journeys.longest_flights.map(({ from, to, kilometres, date }) => (
 					<li data-reveal>
@@ -122,6 +115,36 @@ const travelledTo = 64 + (560 - 64) * Math.min(moonShare, 1.1);
 						</span>
 						<span class="detail">
 							{formatNumber(kilometres)} km, {formatMonth(date.slice(0, 7))}
+						</span>
+					</li>
+				))
+			}
+		</ol>
+	</section>
+
+	<section aria-labelledby="trains">
+		<h2 id="trains">Trains</h2>
+		<p>
+			{formatNumber(journeys.trains.journeys)} train journeys, {formatNumber(journeys.trains.kilometres)} km on the
+			rails. The longest:
+		</p>
+		<ol class="longest-journeys" aria-label="The longest train journeys">
+			{
+				journeys.trains.longest.map((train) => (
+					<li data-reveal>
+						<span class="route">
+							{"via" in train ? (
+								<>
+									{train.from} <span aria-label="to">→</span> {train.via} and back
+								</>
+							) : (
+								<>
+									{train.from || "Somewhere"} <span aria-label="to">→</span> {train.to || "somewhere"}
+								</>
+							)}
+						</span>
+						<span class="detail">
+							{formatNumber(train.kilometres)} km, {formatMonth(train.date.slice(0, 7))}
 						</span>
 					</li>
 				))
@@ -230,7 +253,7 @@ const travelledTo = 64 + (560 - 64) * Math.min(moonShare, 1.1);
 		stroke-dashoffset: 1;
 	}
 
-	.longest-flights {
+	.longest-journeys {
 		display: grid;
 		gap: 0.75em;
 		max-inline-size: 36em;

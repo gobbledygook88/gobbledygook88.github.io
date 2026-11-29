@@ -1,13 +1,12 @@
 ---
 /** Each year of the logbook: how busy, how far, and where it went. */
 import LogbookLayout from "../../../components/logbook/LogbookLayout.astro";
-import { formatMonth, formatNumber, inGap, longGaps, statistics } from "../../../lib/logbook";
+import { formatMonth, formatNumber, inGap, statistics } from "../../../lib/logbook";
 
 const { years, coverage } = statistics;
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const busiestMonth = Math.max(...years.flatMap(({ months }) => months), 1);
 const furthestYear = Math.max(...years.map(({ kilometres }) => kilometres), 1);
-const gaps = longGaps();
 ---
 
 <LogbookLayout
@@ -20,14 +19,6 @@ const gaps = longGaps();
 			From {coverage.from && formatMonth(coverage.from)} to {coverage.to && formatMonth(coverage.to)}, month by
 			month. The darker the square, the more places I went that month.
 		</p>
-		{
-			gaps.length > 0 && (
-				<p class="gap-note">
-					<span class="swatch" aria-hidden="true" /> No record:{" "}
-					{gaps.map(({ from, to }) => `${formatMonth(from)} to ${formatMonth(to)}`).join(", ")}.
-				</p>
-			)
-		}
 	</Fragment>
 
 	<ol class="years">
@@ -70,6 +61,10 @@ const gaps = longGaps();
 								<dt>Flights</dt>
 								<dd>{formatNumber(year.flights)}</dd>
 							</div>
+							<div>
+								<dt>Trains</dt>
+								<dd>{formatNumber(year.trains)}</dd>
+							</div>
 						</dl>
 						<div class="distance" style={`--share: ${year.kilometres / furthestYear}`} aria-hidden="true" />
 						{year.countries.length > 0 && (
@@ -95,20 +90,6 @@ const gaps = longGaps();
 </LogbookLayout>
 
 <style>
-	.gap-note {
-		color: var(--color-muted);
-		font-size: 0.9em;
-	}
-
-	.swatch {
-		display: inline-block;
-		inline-size: 0.9em;
-		block-size: 0.9em;
-		vertical-align: -0.1em;
-		background: repeating-linear-gradient(45deg, var(--color-border) 0 2px, transparent 2px 5px);
-		border: 1px solid var(--color-border);
-	}
-
 	.years {
 		display: grid;
 		gap: 2.5em;

@@ -3,14 +3,14 @@
 interface Props {
 	/** Accessible name, e.g. "Map of countries visited" */
 	label: string;
-	/** GeoJSON file in public/travel/logbook/ */
+	/** Data file in public/travel/logbook/: a place grid, or GeoJSON points for pins */
 	layer: string;
-	kind?: "areas" | "places" | "pins";
+	kind: "grid" | "pins";
 	/** Fixed starting view; otherwise the map fits its layer */
 	view?: { latitude: number; longitude: number; zoom: number };
 }
 
-const { label, layer, kind = "areas", view } = Astro.props;
+const { label, layer, kind, view } = Astro.props;
 ---
 
 <section
@@ -34,5 +34,13 @@ const { label, layer, kind = "areas", view } = Astro.props;
 	.logbook-map {
 		aspect-ratio: 4 / 3;
 		margin-block: 1em;
+	}
+
+	/* The same orange dot as the places map and the SVG maps */
+	:global(.logbook-pin) {
+		border: 2px solid var(--color-background);
+		border-radius: 50%;
+		background: var(--color-accent);
+		box-shadow: 0 0 0 1px rgb(0 0 0 / 0.25);
 	}
 </style>
