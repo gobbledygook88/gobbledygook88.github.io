@@ -282,6 +282,61 @@ const title = index === 0 ? "Logbook" : `${current.title}: Logbook`;
 			}
 		}
 
+		/* Train routes, every one in the same line */
+		&[data-variant="rail"] {
+			& .rail {
+				fill: none;
+				stroke: var(--visited);
+				stroke-width: 1.6;
+				stroke-linecap: round;
+				stroke-linejoin: round;
+			}
+
+			& .stop {
+				fill: var(--visited);
+				stroke: var(--paper);
+				stroke-width: 1.5;
+			}
+		}
+
+		/* A year of walking: a square a day, darker the further I walked */
+		&[data-variant="walking"] {
+			margin-block: 0.5em 0;
+
+			& text {
+				fill: var(--color-muted);
+				font-family: var(--font-site);
+				font-size: 9px;
+			}
+
+			& .walked-0 {
+				fill: var(--color-border);
+				opacity: 0.6;
+			}
+
+			& .walked-1 {
+				fill: color-mix(in srgb, var(--visited) 30%, var(--paper));
+			}
+
+			& .walked-2 {
+				fill: color-mix(in srgb, var(--visited) 55%, var(--paper));
+			}
+
+			& .walked-3 {
+				fill: color-mix(in srgb, var(--visited) 80%, var(--paper));
+			}
+
+			& .walked-4 {
+				fill: var(--visited);
+			}
+
+			& .no-record {
+				fill: none;
+				stroke: var(--color-border);
+				stroke-dasharray: 2 2;
+			}
+		}
+
 		& figcaption {
 			margin-block-start: 0.75em;
 			color: var(--color-muted);

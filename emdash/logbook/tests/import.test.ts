@@ -53,11 +53,20 @@ describe("importing the old Google Takeout", () => {
 			await query(database, "SELECT mode, distance_metres, start_latitude, end_longitude FROM journeys ORDER BY start_time"),
 			[
 				{ mode: "walking", distance_metres: 1200, start_latitude: 51.5194, end_longitude: -0.1874 },
-				// Google couldn't tell how this one was made
-				{ mode: "unknown", distance_metres: 5000, start_latitude: 51.4212, end_longitude: -0.4543 },
+				// Google left the mode out (as the Takeout often did before 2017), but its best guess was walking
+				{ mode: "walking", distance_metres: 5000, start_latitude: 51.4212, end_longitude: -0.4543 },
 				{ mode: "flight", distance_metres: 1000000, start_latitude: 51.47, end_longitude: -0.127 },
 			],
 		);
+	});
+
+	test("keeps the route a journey took, leaving out points recorded nowhere (0°, 0°)", async () => {
+		const database = await newDatabase();
+		await importInto(database, takeout);
+
+		assert.deepEqual(await query(database, "SELECT path FROM journeys WHERE distance_metres = 1200"), [
+			{ path: "[[51.5194,-0.127],[51.5,-0.15],[51.46,-0.17],[51.4212,-0.1874]]" },
+		]);
 	});
 
 	test("says what it imported", async () => {
@@ -91,6 +100,15 @@ describe("importing the phone's Timeline export", () => {
 		);
 		assert.deepEqual(await query(database, "SELECT mode, distance_metres FROM journeys"), [
 			{ mode: "train", distance_metres: 15000 },
+		]);
+	});
+
+	test("keeps the route a journey took, from the timeline's path", async () => {
+		const database = await newDatabase();
+		await importInto(database, julyExport);
+
+		assert.deepEqual(await query(database, "SELECT path FROM journeys WHERE mode = 'train'"), [
+			{ path: "[[51.5194,-0.127],[51.47,-0.15],[51.4212,-0.1874]]" },
 		]);
 	});
 

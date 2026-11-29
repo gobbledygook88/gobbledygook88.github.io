@@ -21,7 +21,7 @@
 		"visits": 15343,
 		"journeys": 19555,
 		"kilometres": 399399,
-		"flights": 76
+		"flights": 78
 	},
 	"continents": [
 		{
@@ -260,44 +260,44 @@
 			{
 				"mode": "flight",
 				"label": "Flying",
-				"kilometres": 227823,
-				"journeys": 77
+				"kilometres": 228845,
+				"journeys": 79
 			},
 			{
 				"mode": "unknown",
 				"label": "Not sure",
-				"kilometres": 69267,
-				"journeys": 5360
+				"kilometres": 53072,
+				"journeys": 908
 			},
 			{
 				"mode": "train",
 				"label": "Train",
-				"kilometres": 38188,
-				"journeys": 1101
+				"kilometres": 41327,
+				"journeys": 1449
 			},
 			{
 				"mode": "subway",
 				"label": "Underground",
-				"kilometres": 30529,
-				"journeys": 3224
+				"kilometres": 31163,
+				"journeys": 3353
 			},
 			{
 				"mode": "car",
 				"label": "Car",
-				"kilometres": 20418,
-				"journeys": 836
+				"kilometres": 30767,
+				"journeys": 1963
 			},
 			{
 				"mode": "walking",
 				"label": "Walking",
-				"kilometres": 8708,
-				"journeys": 8226
+				"kilometres": 9607,
+				"journeys": 10935
 			},
 			{
 				"mode": "bus",
 				"label": "Bus",
-				"kilometres": 3057,
-				"journeys": 654
+				"kilometres": 3125,
+				"journeys": 673
 			},
 			{
 				"mode": "ferry",
@@ -312,16 +312,16 @@
 				"journeys": 26
 			},
 			{
-				"mode": "running",
-				"label": "Running",
-				"kilometres": 12,
-				"journeys": 12
-			},
-			{
 				"mode": "cycling",
 				"label": "Cycling",
-				"kilometres": 7,
-				"journeys": 7
+				"kilometres": 82,
+				"journeys": 110
+			},
+			{
+				"mode": "running",
+				"label": "Running",
+				"kilometres": 21,
+				"journeys": 27
 			},
 			{
 				"mode": "taxi",
@@ -381,42 +381,340 @@
 			}
 		],
 		"trains": {
-			"journeys": 678,
-			"kilometres": 42607,
-			"longest": [
+			"journeys": 970,
+			"kilometres": 46875,
+			"great": [
 				{
 					"date": "2023-11-19",
 					"from": "Toronto",
 					"to": "Vancouver",
-					"kilometres": 4035
+					"kilometres": 4035,
+					"hours": 96.9,
+					"stops": [
+						{
+							"name": "Toronto",
+							"kilometres": 0
+						},
+						{
+							"name": "Parry Sound",
+							"kilometres": 209,
+							"minutes": 7
+						},
+						{
+							"name": "Foleyet",
+							"kilometres": 583,
+							"minutes": 18
+						},
+						{
+							"name": "Sioux Lookout",
+							"kilometres": 1325,
+							"minutes": 26
+						},
+						{
+							"name": "Winnipeg",
+							"kilometres": 1702,
+							"minutes": 156
+						},
+						{
+							"name": "Melville",
+							"kilometres": 2123,
+							"minutes": 49
+						},
+						{
+							"name": "Saskatoon",
+							"kilometres": 2425,
+							"minutes": 62
+						},
+						{
+							"name": "Jasper",
+							"kilometres": 3247,
+							"minutes": 57
+						},
+						{
+							"name": "Blue River",
+							"kilometres": 3410,
+							"minutes": 7
+						},
+						{
+							"name": "Vancouver",
+							"kilometres": 4035
+						}
+					]
 				},
 				{
 					"date": "2024-12-01",
 					"from": "Perth",
 					"to": "Sydney",
-					"kilometres": 4024
+					"kilometres": 4024,
+					"hours": 74.7,
+					"stops": [
+						{
+							"name": "Perth",
+							"kilometres": 0
+						},
+						{
+							"name": "West Kalgoorlie",
+							"kilometres": 199,
+							"minutes": 21
+						},
+						{
+							"name": "Adelaide",
+							"kilometres": 3312,
+							"minutes": 14
+						},
+						{
+							"name": "Mount Victoria",
+							"kilometres": 3899,
+							"minutes": 12
+						},
+						{
+							"name": "Katoomba",
+							"kilometres": 3924,
+							"minutes": 25
+						},
+						{
+							"name": "Sydney",
+							"kilometres": 4024
+						}
+					]
 				},
 				{
 					"date": "2024-07-05",
 					"from": "Zürich",
 					"to": "København",
-					"kilometres": 1349
+					"kilometres": 1349,
+					"hours": 19.7,
+					"stops": [
+						{
+							"name": "Zürich",
+							"kilometres": 0
+						},
+						{
+							"name": "Mannheim",
+							"kilometres": 322,
+							"minutes": 29
+						},
+						{
+							"name": "Köln",
+							"kilometres": 544,
+							"minutes": 28
+						},
+						{
+							"name": "Bremen",
+							"kilometres": 756,
+							"minutes": 17
+						},
+						{
+							"name": "Pinneberg",
+							"kilometres": 882,
+							"minutes": 5
+						},
+						{
+							"name": "København",
+							"kilometres": 1349
+						}
+					]
 				},
 				{
 					"date": "2022-12-13",
 					"from": "Wuppertal",
 					"to": "Budapest",
-					"kilometres": 1315
+					"kilometres": 1315,
+					"hours": 30.9,
+					"stops": [
+						{
+							"name": "Wuppertal",
+							"kilometres": 0
+						},
+						{
+							"name": "Vohwinkel",
+							"kilometres": 18,
+							"minutes": 18
+						},
+						{
+							"name": "Düsseldorf",
+							"kilometres": 56,
+							"minutes": 81
+						},
+						{
+							"name": "Hannover",
+							"kilometres": 296,
+							"minutes": 65
+						},
+						{
+							"name": "Würzburg",
+							"kilometres": 582,
+							"minutes": 12
+						},
+						{
+							"name": "Nürnberg",
+							"kilometres": 674,
+							"minutes": 175
+						},
+						{
+							"name": "Vienna",
+							"kilometres": 1086,
+							"minutes": 9
+						},
+						{
+							"name": "Budapest",
+							"kilometres": 1315
+						}
+					]
 				},
 				{
 					"date": "2024-10-31",
 					"from": "Tokyo",
 					"to": "Tokyo",
 					"via": "Morioka",
-					"kilometres": 1003
+					"kilometres": 1003,
+					"hours": 10.6,
+					"stops": [
+						{
+							"name": "Tokyo",
+							"kilometres": 0
+						},
+						{
+							"name": "Morioka",
+							"kilometres": 498,
+							"minutes": 24
+						},
+						{
+							"name": "Tokyo",
+							"kilometres": 1003
+						}
+					]
 				}
 			]
-		}
+		},
+		"walking": [
+			{
+				"year": 2013,
+				"kilometres": 11,
+				"days": 9,
+				"longest": {
+					"date": "2013-11-05",
+					"kilometres": 2.4
+				}
+			},
+			{
+				"year": 2014,
+				"kilometres": 171,
+				"days": 164,
+				"longest": {
+					"date": "2014-09-25",
+					"kilometres": 4.2
+				}
+			},
+			{
+				"year": 2015,
+				"kilometres": 328,
+				"days": 218,
+				"longest": {
+					"date": "2015-10-20",
+					"kilometres": 8.9
+				}
+			},
+			{
+				"year": 2016,
+				"kilometres": 402,
+				"days": 282,
+				"longest": {
+					"date": "2016-03-13",
+					"kilometres": 10.8
+				}
+			},
+			{
+				"year": 2017,
+				"kilometres": 720,
+				"days": 330,
+				"longest": {
+					"date": "2017-03-27",
+					"kilometres": 14.5
+				}
+			},
+			{
+				"year": 2018,
+				"kilometres": 693,
+				"days": 304,
+				"longest": {
+					"date": "2018-04-16",
+					"kilometres": 18
+				}
+			},
+			{
+				"year": 2019,
+				"kilometres": 685,
+				"days": 303,
+				"longest": {
+					"date": "2019-10-02",
+					"kilometres": 16.1
+				}
+			},
+			{
+				"year": 2020,
+				"kilometres": 554,
+				"days": 143,
+				"longest": {
+					"date": "2020-12-05",
+					"kilometres": 11.2
+				}
+			},
+			{
+				"year": 2021,
+				"kilometres": 1549,
+				"days": 292,
+				"longest": {
+					"date": "2021-04-22",
+					"kilometres": 19.1
+				}
+			},
+			{
+				"year": 2022,
+				"kilometres": 1387,
+				"days": 282,
+				"longest": {
+					"date": "2022-02-27",
+					"kilometres": 20.5
+				}
+			},
+			{
+				"year": 2023,
+				"kilometres": 1229,
+				"days": 275,
+				"longest": {
+					"date": "2023-11-23",
+					"kilometres": 17.3
+				}
+			},
+			{
+				"year": 2024,
+				"kilometres": 1313,
+				"days": 283,
+				"longest": {
+					"date": "2024-07-29",
+					"kilometres": 40
+				}
+			},
+			{
+				"year": 2025,
+				"kilometres": 14,
+				"days": 6,
+				"longest": {
+					"date": "2025-01-07",
+					"kilometres": 3.6
+				}
+			},
+			{
+				"year": 2026,
+				"kilometres": 553,
+				"days": 118,
+				"longest": {
+					"date": "2026-07-18",
+					"kilometres": 25.7
+				}
+			}
+		]
 	},
 	"places": {
 		"public": 3498,
@@ -687,7 +985,7 @@
 			"new_places": 24,
 			"kilometres": 105,
 			"flights": 0,
-			"trains": 1,
+			"trains": 3,
 			"countries": [
 				"United Kingdom"
 			],
@@ -716,7 +1014,7 @@
 			"new_places": 150,
 			"kilometres": 64555,
 			"flights": 2,
-			"trains": 6,
+			"trains": 160,
 			"countries": [
 				"Canada",
 				"United Kingdom"
@@ -746,7 +1044,7 @@
 			"new_places": 263,
 			"kilometres": 9104,
 			"flights": 0,
-			"trains": 9,
+			"trains": 83,
 			"countries": [
 				"France",
 				"United Kingdom"
@@ -775,8 +1073,8 @@
 			"places": 311,
 			"new_places": 240,
 			"kilometres": 7105,
-			"flights": 0,
-			"trains": 6,
+			"flights": 2,
+			"trains": 68,
 			"countries": [
 				"China",
 				"United Kingdom"
@@ -1281,6 +1579,97 @@
 		"us-states": {
 			"width": 600,
 			"height": 373
+		},
+		"rail-britain": {
+			"width": 600,
+			"height": 908,
+			"journeys": 587
+		},
+		"rail-europe": {
+			"width": 600,
+			"height": 638,
+			"journeys": 606
+		},
+		"rail-japan": {
+			"width": 600,
+			"height": 660,
+			"journeys": 28
+		},
+		"rail-journey-1": {
+			"width": 480,
+			"height": 283
+		},
+		"rail-journey-2": {
+			"width": 480,
+			"height": 187
+		},
+		"rail-journey-3": {
+			"width": 480,
+			"height": 480
+		},
+		"rail-journey-4": {
+			"width": 480,
+			"height": 402
+		},
+		"rail-journey-5": {
+			"width": 480,
+			"height": 480
+		},
+		"walking-2013": {
+			"width": 719,
+			"height": 107
+		},
+		"walking-2014": {
+			"width": 719,
+			"height": 107
+		},
+		"walking-2015": {
+			"width": 719,
+			"height": 107
+		},
+		"walking-2016": {
+			"width": 719,
+			"height": 107
+		},
+		"walking-2017": {
+			"width": 719,
+			"height": 107
+		},
+		"walking-2018": {
+			"width": 719,
+			"height": 107
+		},
+		"walking-2019": {
+			"width": 719,
+			"height": 107
+		},
+		"walking-2020": {
+			"width": 719,
+			"height": 107
+		},
+		"walking-2021": {
+			"width": 719,
+			"height": 107
+		},
+		"walking-2022": {
+			"width": 719,
+			"height": 107
+		},
+		"walking-2023": {
+			"width": 719,
+			"height": 107
+		},
+		"walking-2024": {
+			"width": 719,
+			"height": 107
+		},
+		"walking-2025": {
+			"width": 719,
+			"height": 107
+		},
+		"walking-2026": {
+			"width": 719,
+			"height": 107
 		}
 	}
 }

@@ -17,6 +17,9 @@ export interface ImportSummary {
 
 const ROWS_PER_STATEMENT = 100;
 
+/** Five decimal places: about a metre */
+const round = (degrees: number) => Math.round(degrees * 1e5) / 1e5;
+
 export function importSql(history: LocationHistory, importId: string, fileName: string) {
 	const places = mergePlaces(history.places);
 	const visits = uniqueBy(history.visits, (visit) => visitId(history.source, visit));
@@ -72,7 +75,7 @@ export function importSql(history: LocationHistory, importId: string, fileName: 
 		),
 		...inserts(
 			`journeys (id, source, import_id, mode, start_time, end_time, utc_offset_minutes, distance_metres,
-				start_latitude, start_longitude, end_latitude, end_longitude)`,
+				start_latitude, start_longitude, end_latitude, end_longitude, path)`,
 			[...journeys].map(([id, journey]) => [
 				id,
 				history.source,
@@ -86,6 +89,7 @@ export function importSql(history: LocationHistory, importId: string, fileName: 
 				journey.start?.longitude,
 				journey.end?.latitude,
 				journey.end?.longitude,
+				journey.path && JSON.stringify(journey.path.map(({ latitude, longitude }) => [round(latitude), round(longitude)])),
 			]),
 		),
 	];

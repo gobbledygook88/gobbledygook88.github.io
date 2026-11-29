@@ -74,8 +74,10 @@ empty database: after setup, change the live schema through the admin, CLI or AP
 
 Location history (2013 on) lives in a separate D1 database, binding `LOGBOOK` (`biscuit-crumbs-logbook`,
 staging `biscuit-crumbs-logbook-staging`). It's private: never serve it directly; the page shows
-statistics built from it. Schema: `logbook/migrations/` (`places`, `visits`, `journeys`, `imports`;
-UTC times, a `source` per row). `pnpm logbook import <export> [--database local|staging|production]`
+statistics built from it. Schema: `logbook/migrations/` (`places`, `visits`, `journeys` with each one's
+route as a JSON `path`, `imports`; UTC times, a `source` per row). The Takeout often left a journey's
+mode out before 2017; its first guess in `activities` is used then. Points with no location (0°, 0°)
+are dropped. `pnpm logbook import <export> [--database local|staging|production]`
 (`logbook/cli.ts`) reads the phone's `Timeline.json` or a Google Takeout folder through the readers in
 `src/logbook/` (shared so the admin can use them later) and runs SQL through wrangler. An import
 replaces its source's rows that overlap the export's time span; places are merged, keeping names
@@ -94,7 +96,13 @@ and long ones at a plane's speed (and at least 45 minutes) as flights (`likelyMo
 country. Train legs within 6 hours of each other join into one journey (`trainJourneys` in
 `page-data/statistics.ts`), with what's between them and any legs after the last train that reach a
 station, skipping impossibly fast glitches; each end is named after the station visited just before or
-after. The places map is published only as clusters per zoom, built with Supercluster (`page-data/place-clusters.ts`,
+after. Rail (`page-data/rail.ts`): the five longest journeys over 300 km are the "great rail journeys", with
+their stops (station visits on the way, generic station names replaced by the town) and a map each
+(`rail-journey-N.svg`); every journey is drawn once, all in the same line, on cropped ink maps of
+Britain, Europe and Japan (`rail-<region>.svg`), with a route's ends within 1 km of a private place left
+off. Legs whose ends are much further apart than Google's measured distance are glitches. Walking
+(`page-data/walking.ts`): a calendar per year (`walking-<year>.svg`, a square a day shaded by distance,
+months with no record dashed). The places map is published only as clusters per zoom, built with Supercluster (`page-data/place-clusters.ts`,
 `logbook_places.json`, max zoom 11): each at the average position of its places, and rounded to about a
 kilometre when it holds fewer than 3, so no exact place is ever published. Only "public" places are mapped or named
 (`page-data/public-places.ts`): with a name, no `semantic_type`, not only address types (`premise`,

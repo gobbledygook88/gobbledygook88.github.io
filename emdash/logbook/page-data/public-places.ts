@@ -30,11 +30,14 @@ const MOST_VISITS = 50;
 const PRIVATE_RADIUS_METRES = 30;
 const METRES_PER_DEGREE = 111_320;
 
+/** Home, work, addresses, and anywhere visited too often to name */
+export const privatePlaces = (places: Place[]) => places.filter((place) => !mayBeNamed(place));
+
 export function publicPlaces(places: Place[]): PublicPlace[] {
-	const privatePlaces = places.filter((place) => !mayBeNamed(place));
+	const hidden = privatePlaces(places);
 	return places
 		.filter(mayBeNamed)
-		.filter((place) => privatePlaces.every((other) => metresBetween(place, other) > PRIVATE_RADIUS_METRES));
+		.filter((place) => hidden.every((other) => metresBetween(place, other) > PRIVATE_RADIUS_METRES));
 }
 
 function mayBeNamed(place: Place): place is PublicPlace {

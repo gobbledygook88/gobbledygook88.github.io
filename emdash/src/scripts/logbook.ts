@@ -6,6 +6,7 @@
  *   - data-variant="timeline": the world fills in country by country, year by
  *     year, with [data-timeline] controls to scrub or replay it
  *   - data-variant="flights": flight paths draw themselves across the world
+ *   - data-variant="rail": train routes draw themselves along their lines
  *
  * The server renders every number and the final state, so without this
  * script (or for readers who prefer less motion) nothing is missing.
@@ -82,7 +83,8 @@ async function showSvgMap(figure: HTMLElement, root: HTMLElement, motion: boolea
 	figure.dataset.loaded = "true";
 
 	if (figure.dataset.variant === "timeline") startTimeline(figure, root, motion);
-	if (figure.dataset.variant === "flights") drawFlights(figure, motion);
+	if (figure.dataset.variant === "flights") drawLines(figure, ".flight", motion);
+	if (figure.dataset.variant === "rail") drawLines(figure, ".rail", motion);
 }
 
 /** Fills the world in year by year, and lets the reader scrub through the years */
@@ -149,10 +151,10 @@ function startTimeline(figure: HTMLElement, root: HTMLElement, motion: boolean) 
 	observer.observe(figure);
 }
 
-/** Draws each flight path from end to end, one after another */
-function drawFlights(figure: HTMLElement, motion: boolean) {
+/** Draws each line (a flight, a train route) from end to end, one after another */
+function drawLines(figure: HTMLElement, selector: string, motion: boolean) {
 	if (!motion) return;
-	const flights = [...figure.querySelectorAll<SVGPathElement>(".flight")];
+	const flights = [...figure.querySelectorAll<SVGPathElement>(selector)];
 	for (const flight of flights) {
 		const length = flight.getTotalLength();
 		flight.style.strokeDasharray = `${length}`;

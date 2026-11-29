@@ -8,7 +8,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { before, describe, test } from "node:test";
 import { GOOGLE_PLACES } from "./google-places.ts";
-import { kilometresBetween } from "../page-data/statistics.ts";
+import { kilometresBetween } from "../page-data/geography.ts";
 import { fixture, newDatabase, newFolder, startFakePlaces, update } from "./support.ts";
 
 const EXPORTS = [
@@ -92,18 +92,18 @@ describe("building the logbook pages' data", () => {
 		test("counts every place and city visited", async () => {
 			const { totals } = await statistics();
 
-			assert.equal(totals.places, 14);
-			assert.equal(totals.cities, 6);
+			assert.equal(totals.places, 15);
+			assert.equal(totals.cities, 7);
 		});
 
 		test("maps only named places, never homes, plain addresses or anywhere too regular", async () => {
 			// Bellagio, Brighton Palace Pier, British Museum, Great Court Cafe, Heathrow Airport, Victoria Peak
-			// and two Union Stations
-			assert.equal((await statistics()).places.public, 8);
+			// and three stations
+			assert.equal((await statistics()).places.public, 9);
 			for (const [zoom, cells] of Object.entries((await placeGrid()).zooms)) {
 				assert.equal(
 					cells.reduce((total, [, , places]) => total + places, 0),
-					8,
+					9,
 					`zoom ${zoom}`,
 				);
 			}
@@ -146,7 +146,7 @@ describe("building the logbook pages' data", () => {
 						{ label: "Museums", places: 1 },
 					],
 				},
-				{ kind: "transport", label: "Getting around", places: 2, types: [{ label: "Train stations", places: 2 }] },
+				{ kind: "transport", label: "Getting around", places: 3, types: [{ label: "Train stations", places: 3 }] },
 				{ kind: "food", label: "Food", places: 1, types: [{ label: "Cafés", places: 1 }] },
 				{ kind: "stays", label: "Places to stay", places: 1, types: [{ label: "Places to stay", places: 1 }] },
 			]);
@@ -178,8 +178,8 @@ describe("building the logbook pages' data", () => {
 					["Train", 1500],
 					["Car", 400],
 					// A 20-minute "car" journey of 337 km is a glitch, not a flight
-					["Not sure", 342],
-					["Walking", 1],
+					["Not sure", 337],
+					["Walking", 6],
 				],
 			);
 			assert.equal(journeys.earth_laps, 0.3);
@@ -195,14 +195,70 @@ describe("building the logbook pages' data", () => {
 	});
 
 	describe("trains", () => {
-		test("joins a train's legs into one journey, named after the stations at each end", async () => {
+		test("joins a train's legs into one journey, with the stations it stopped at", async () => {
 			const { trains } = (await statistics()).journeys;
 
 			// London's short hop, the Toronto to Winnipeg train (in three legs, the last of which Google
 			// took for a car, ending at Winnipeg's station), and a hop the next day
 			assert.equal(trains.journeys, 3);
 			assert.equal(trains.kilometres, 1900);
-			assert.deepEqual(trains.longest[0], { date: "2026-08-10", from: "Toronto", to: "Winnipeg", kilometres: 1800 });
+			assert.deepEqual(trains.great, [
+				{
+					date: "2026-08-10",
+					from: "Toronto",
+					to: "Winnipeg",
+					kilometres: 1800,
+					hours: 29,
+					stops: [
+						{ name: "Toronto", kilometres: 0 },
+						{ name: "Sudbury", kilometres: 400, minutes: 30 },
+						{ name: "Winnipeg", kilometres: 1800 },
+					],
+				},
+			]);
+		});
+
+		test("draws each great rail journey's route and stops on a map of its own", async () => {
+			const map = await layerFile("rail-journey-1.svg");
+
+			assert.equal([...map.matchAll(/class="rail"/g)].length, 1);
+			assert.deepEqual([...map.matchAll(/<circle class="stop"[^>]*><title>([^<]+)</g)].map(([, name]) => name), [
+				"Toronto",
+				"Sudbury",
+				"Winnipeg",
+			]);
+		});
+
+		test("draws every train journey on the rail map of its region, in the same line", async () => {
+			const { maps } = await statistics();
+			const routes = async (map: string) => [...(await layerFile(map)).matchAll(/<path class="rail"/g)].length;
+
+			// London's hop is in Britain (and Europe); Canada's trains are on neither, nor in Japan
+			assert.deepEqual(
+				[maps["rail-britain"].journeys, maps["rail-europe"].journeys, maps["rail-japan"].journeys],
+				[1, 1, 0],
+			);
+			assert.equal(await routes("rail-britain.svg"), 1);
+			assert.doesNotMatch(await layerFile("rail-britain.svg"), /stroke-width|class="rail [a-z]/);
+		});
+	});
+
+	describe("walking", () => {
+		test("sums up each year of walking", async () => {
+			assert.deepEqual((await statistics()).journeys.walking, [
+				{ year: 2014, kilometres: 6, days: 2, longest: { date: "2014-03-02", kilometres: 5 } },
+			]);
+		});
+
+		test("draws a calendar of each year, a square a day, marking the months with no record", async () => {
+			const calendar = await layerFile("walking-2014.svg");
+			const day = (title: string) => calendar.match(new RegExp(`<rect class="([a-z0-9-]+)"[^>]*><title>${title}</title>`))?.[1];
+
+			assert.equal([...calendar.matchAll(/<rect /g)].length, 365);
+			assert.equal(day("Sat 1 Mar: 1.2 km"), "walked-1");
+			assert.equal(day("Sun 2 Mar: 5 km"), "walked-2");
+			assert.equal(day("Mon 3 Mar: 0 km"), "walked-0");
+			assert.equal(day("Tue 1 Apr: no record"), "no-record");
 		});
 	});
 

@@ -58,7 +58,19 @@ export interface Journey {
 	distanceMetres?: number;
 	start?: Coordinates;
 	end?: Coordinates;
+	/** The route taken, from start to end, where the export recorded one */
+	path?: Coordinates[];
 }
+
+/** A route from its start, through the points recorded on the way, to its end */
+export function routeOf(start: Coordinates | undefined, points: Coordinates[], end: Coordinates | undefined) {
+	const route = [start, ...points, end].filter((point): point is Coordinates => point !== undefined && isSomewhere(point));
+	return route.length > 1 ? route : undefined;
+}
+
+/** Google records a point it couldn't place as 0°, 0°, or with no coordinates at all */
+export const isSomewhere = ({ latitude, longitude }: Coordinates) =>
+	Number.isFinite(latitude) && Number.isFinite(longitude) && !(latitude === 0 && longitude === 0);
 
 export interface LocationHistory {
 	source: Source;

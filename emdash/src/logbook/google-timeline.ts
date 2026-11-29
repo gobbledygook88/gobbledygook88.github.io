@@ -3,14 +3,16 @@
  * Location services → Timeline → Export Timeline data), which Google moved
  * onto the device in 2025. Places have IDs and positions but no names.
  *
- * Path points (`timelinePath`), trip summaries (`timelineMemory`), raw signals
- * and the location profile aren't read yet.
+ * Path points (`timelinePath`) become the routes of the journeys they fall
+ * within. Trip summaries (`timelineMemory`), raw signals and the location
+ * profile aren't read yet.
  */
 import {
 	type Coordinates,
 	type Journey,
 	type LocationHistory,
 	type Visit,
+	routeOf,
 	semanticTypeFor,
 	travelModeFor,
 	utc,
@@ -30,6 +32,7 @@ interface TimelineSegment {
 		distanceMeters?: number;
 		topCandidate?: { type?: string };
 	};
+	timelinePath?: { point?: string; time?: string }[];
 }
 
 interface TimelineExport {
@@ -42,11 +45,27 @@ export const isTimelineExport = (json: unknown): json is TimelineExport =>
 export function readTimelineExport({ semanticSegments }: TimelineExport): LocationHistory {
 	const history: LocationHistory = { source: "google_timeline", places: [], visits: [], journeys: [] };
 
+	const pathPoints = pathPointsIn(semanticSegments);
 	for (const segment of semanticSegments) {
 		if (segment.visit) addVisit(history, segment);
-		if (segment.activity) history.journeys.push(journeyFrom(segment));
+		if (segment.activity) history.journeys.push(journeyFrom(segment, pathPoints));
 	}
 	return history;
+}
+
+interface PathPoint extends Coordinates {
+	time: number;
+}
+
+/** Every timelinePath point, in time order */
+function pathPointsIn(segments: TimelineSegment[]): PathPoint[] {
+	return segments
+		.flatMap((segment) => segment.timelinePath ?? [])
+		.flatMap(({ point, time }) => {
+			const coordinates = coordinatesFrom(point);
+			return coordinates && time ? [{ ...coordinates, time: Date.parse(time) }] : [];
+		})
+		.sort((a, b) => a.time - b.time);
 }
 
 function addVisit(history: LocationHistory, segment: TimelineSegment) {
@@ -62,14 +81,21 @@ function addVisit(history: LocationHistory, segment: TimelineSegment) {
 	});
 }
 
-function journeyFrom(segment: TimelineSegment): Journey {
+function journeyFrom(segment: TimelineSegment, pathPoints: PathPoint[]): Journey {
 	const { activity } = segment;
+	const start = coordinatesFrom(activity?.start?.latLng);
+	const end = coordinatesFrom(activity?.end?.latLng);
+	const [from, to] = [Date.parse(segment.startTime), Date.parse(segment.endTime)];
+	const during = pathPoints
+		.filter(({ time }) => time > from && time < to)
+		.map(({ latitude, longitude }) => ({ latitude, longitude }));
 	return {
 		mode: travelModeFor(activity?.topCandidate?.type),
 		...timesOf(segment),
 		distanceMetres: activity?.distanceMeters,
-		start: coordinatesFrom(activity?.start?.latLng),
-		end: coordinatesFrom(activity?.end?.latLng),
+		start,
+		end,
+		path: routeOf(start, during, end),
 	};
 }
 
