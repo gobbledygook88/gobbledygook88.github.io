@@ -188,7 +188,7 @@ test.describe("Logbook", () => {
 	});
 
 	test.describe("places", () => {
-		test("maps how many places are in each area, never exactly where", async ({ page }) => {
+		test("counts the places in clusters, and zooms into one when it's selected", async ({ page }) => {
 			const layers: string[] = [];
 			page.on("request", (request) => {
 				if (request.url().includes("/travel/logbook/logbook_")) layers.push(new URL(request.url()).pathname);
@@ -197,8 +197,13 @@ test.describe("Logbook", () => {
 
 			const map = page.getByRole("region", { name: "Map of places visited" });
 			await map.scrollIntoViewIfNeeded();
-			await expect(map.locator("canvas")).toBeVisible();
+			const clusters = map.locator(".logbook-cluster");
+			await expect(clusters.first()).toBeVisible();
 			expect(layers).toContain("/travel/logbook/logbook_places.json");
+
+			const before = await clusters.count();
+			await clusters.first().click();
+			await expect.poll(() => clusters.count()).not.toBe(before);
 		});
 
 		test("groups the places by kind, without saying where I go most", async ({ page }) => {

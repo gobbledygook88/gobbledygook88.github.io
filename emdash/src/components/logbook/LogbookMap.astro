@@ -3,9 +3,9 @@
 interface Props {
 	/** Accessible name, e.g. "Map of countries visited" */
 	label: string;
-	/** Data file in public/travel/logbook/: a place grid, or GeoJSON points for pins */
+	/** Data file in public/travel/logbook/: place clusters, or GeoJSON points for pins */
 	layer: string;
-	kind: "grid" | "pins";
+	kind: "clusters" | "pins";
 	/** Fixed starting view; otherwise the map fits its layer */
 	view?: { latitude: number; longitude: number; zoom: number };
 }
@@ -36,11 +36,25 @@ const { label, layer, kind, view } = Astro.props;
 		margin-block: 1em;
 	}
 
-	/* The same orange dot as the places map and the SVG maps */
-	:global(.logbook-pin) {
+	/* The same orange dot as the place clusters and the SVG maps */
+	:global(.logbook-pin),
+	:global(.logbook-cluster) {
 		border: 2px solid var(--color-background);
 		border-radius: 50%;
 		background: var(--color-accent);
 		box-shadow: 0 0 0 1px rgb(0 0 0 / 0.25);
+	}
+
+	/* A cluster: its count in the middle, on a slightly see-through orange */
+	:global(.logbook-cluster) {
+		display: grid;
+		place-items: center;
+		background: color-mix(in srgb, var(--color-accent) 85%, transparent);
+		color: var(--color-background);
+		font-family: var(--font-site);
+		font-size: 11px;
+		font-weight: bold;
+		line-height: 1;
+		cursor: zoom-in;
 	}
 </style>

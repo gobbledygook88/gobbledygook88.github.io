@@ -5,8 +5,8 @@
  * - src/data/logbook-statistics.json: every number and list the pages show
  * - public/travel/logbook/*.svg: ink maps of the world (with flights), UK
  *   counties, London boroughs and US states
- * - public/travel/logbook/logbook_places.json: how many places are in each
- *   grid cell at each zoom, for the zoomable places map (no exact locations)
+ * - public/travel/logbook/logbook_places.json: clusters of places at each
+ *   zoom, for the zoomable places map (no exact locations)
  * - public/travel/logbook/logbook_cardinal_places.geojson: the furthest places
  *
  * Only public places are named or drawn (see page-data/public-places.ts).
@@ -16,7 +16,7 @@ import { dirname, join } from "node:path";
 import { readBoundaries } from "./boundaries.ts";
 import { type Database, migrate } from "./database.ts";
 import { readHistory } from "./page-data/history.ts";
-import { placeGrid } from "./page-data/place-grid.ts";
+import { placeClusters } from "./page-data/place-clusters.ts";
 import { type PublicPlace, publicPlaces } from "./page-data/public-places.ts";
 import { computeStatistics, flightsIn } from "./page-data/statistics.ts";
 import { londonBoroughsMap, ukCountiesMap, usStatesMap, worldMap } from "./page-data/svg-maps.ts";
@@ -47,8 +47,8 @@ export async function buildPageData(database: Database, site: string): Promise<s
 	const write = writer(site);
 	await write("src/data/logbook-statistics.json", `${JSON.stringify({ ...statistics, maps: sizes }, null, "\t")}\n`);
 	for (const [name, { svg }] of Object.entries(maps)) await write(`${LAYERS}/${name}.svg`, svg);
-	// Counts on a grid, never the places themselves
-	await write(`${LAYERS}/logbook_places.json`, `${JSON.stringify(placeGrid(mapped))}\n`);
+	// Clusters of places, never the places themselves
+	await write(`${LAYERS}/logbook_places.json`, `${JSON.stringify(placeClusters(mapped))}\n`);
 	await write(
 		`${LAYERS}/logbook_cardinal_places.geojson`,
 		placesLayer(Object.values(places.furthest).filter((place) => place !== undefined)),
