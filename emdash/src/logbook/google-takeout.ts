@@ -8,6 +8,8 @@ import {
 	type LocationHistory,
 	type Place,
 	type Visit,
+	isSomewhere,
+	routeOf,
 	semanticTypeFor,
 	travelModeFor,
 	utc,
@@ -33,12 +35,22 @@ interface TakeoutPlaceVisit {
 	childVisits?: TakeoutPlaceVisit[];
 }
 
+interface TakeoutPathPoint {
+	latE7: number;
+	lngE7: number;
+}
+
 interface TakeoutActivitySegment {
 	startLocation?: TakeoutLocation;
 	endLocation?: TakeoutLocation;
 	duration: TakeoutDuration;
 	distance?: number;
 	activityType?: string;
+	/** Google's guesses, best first; before 2017 often the only clue, with no activityType */
+	activities?: { activityType?: string }[];
+	/** Points recorded along the way; waypointPath when there's no raw path */
+	simplifiedRawPath?: { points?: TakeoutPathPoint[] };
+	waypointPath?: { waypoints?: TakeoutPathPoint[] };
 }
 
 interface TakeoutMonth {
@@ -84,16 +96,32 @@ const visitAt = (placeId: string, duration: TakeoutDuration, nested: boolean): V
 	nested,
 });
 
-const journeyFrom = (segment: TakeoutActivitySegment): Journey => ({
-	mode: travelModeFor(segment.activityType),
-	startTime: utc(segment.duration.startTimestamp),
-	endTime: utc(segment.duration.endTimestamp),
-	distanceMetres: segment.distance,
-	start: segment.startLocation && coordinatesOf(segment.startLocation),
-	end: segment.endLocation && coordinatesOf(segment.endLocation),
-});
+function journeyFrom(segment: TakeoutActivitySegment): Journey {
+	const start = endOf(segment.startLocation);
+	const end = endOf(segment.endLocation);
+	const points = segment.simplifiedRawPath?.points ?? segment.waypointPath?.waypoints ?? [];
+	return {
+		mode: travelModeFor(segment.activityType ?? segment.activities?.[0]?.activityType),
+		startTime: utc(segment.duration.startTimestamp),
+		endTime: utc(segment.duration.endTimestamp),
+		distanceMetres: segment.distance,
+		start,
+		end,
+		path: routeOf(
+			start,
+			points.map(({ latE7, lngE7 }) => ({ latitude: latE7 / 1e7, longitude: lngE7 / 1e7 })),
+			end,
+		),
+	};
+}
 
 const coordinatesOf = (location: TakeoutLocation) => ({
 	latitude: location.latitudeE7 / 1e7,
 	longitude: location.longitudeE7 / 1e7,
 });
+
+/** A journey's end, unless Google didn't record where it was */
+const endOf = (location: TakeoutLocation | undefined) => {
+	const coordinates = location && coordinatesOf(location);
+	return coordinates && isSomewhere(coordinates) ? coordinates : undefined;
+};

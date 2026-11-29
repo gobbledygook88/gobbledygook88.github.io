@@ -5,6 +5,7 @@
 import { areaContaining } from "../../src/logbook/regions.ts";
 import type { Boundaries } from "../boundaries.ts";
 import { type Database, queryRows } from "../database.ts";
+import { kilometresBetween } from "./geography.ts";
 
 export interface Country {
 	code: string;
@@ -29,6 +30,8 @@ export interface Place {
 
 export interface Visit {
 	placeId: string;
+	/** Inside another visit, e.g. a shop inside a station */
+	nested: boolean;
 	/** Local date, YYYY-MM-DD */
 	date: string;
 	/** Milliseconds since the epoch */
@@ -47,6 +50,8 @@ export interface Journey {
 	kilometres: number;
 	start?: { latitude: number; longitude: number };
 	end?: { latitude: number; longitude: number };
+	/** The route taken, start to end */
+	path: { latitude: number; longitude: number }[];
 }
 
 export interface History {
@@ -72,6 +77,7 @@ interface PlaceRow {
 
 interface VisitRow {
 	place_id: string;
+	nested: number;
 	start_time: string;
 	end_time: string;
 	utc_offset_minutes: number | null;
@@ -87,6 +93,7 @@ interface JourneyRow {
 	start_longitude: number | null;
 	end_latitude: number | null;
 	end_longitude: number | null;
+	path: string | null;
 }
 
 export async function readHistory(database: Database, boundaries: Boundaries): Promise<History> {
@@ -96,11 +103,11 @@ export async function readHistory(database: Database, boundaries: Boundaries): P
 		`SELECT places.*, count(visits.id) AS visits FROM places
 		JOIN visits ON visits.place_id = places.id GROUP BY places.id`,
 	);
-	const visitRows = await queryRows<VisitRow>(database, "SELECT place_id, start_time, end_time, utc_offset_minutes FROM visits");
+	const visitRows = await queryRows<VisitRow>(database, "SELECT place_id, nested, start_time, end_time, utc_offset_minutes FROM visits");
 	const journeyRows = await queryRows<JourneyRow>(
 		database,
 		`SELECT mode, start_time, end_time, utc_offset_minutes, distance_metres,
-			start_latitude, start_longitude, end_latitude, end_longitude FROM journeys`,
+			start_latitude, start_longitude, end_latitude, end_longitude, path FROM journeys`,
 	);
 	const countries = countryDetails(boundaries);
 
@@ -122,6 +129,7 @@ export async function readHistory(database: Database, boundaries: Boundaries): P
 		})),
 		visits: visitRows.map((row) => ({
 			placeId: row.place_id,
+			nested: row.nested === 1,
 			date: localDate(row.start_time, row.utc_offset_minutes),
 			startMs: Date.parse(row.start_time),
 			endMs: Date.parse(row.end_time),
@@ -130,15 +138,23 @@ export async function readHistory(database: Database, boundaries: Boundaries): P
 			const kilometres = (row.distance_metres ?? 0) / 1000;
 			const hours = (Date.parse(row.end_time) - Date.parse(row.start_time)) / 3_600_000;
 			const mode = likelyMode(row.mode, kilometres, hours);
+			const start = coordinates(row.start_latitude, row.start_longitude);
+			const end = coordinates(row.end_latitude, row.end_longitude);
+			// Ends much further apart than the distance Google measured: the ends are wrong
+			const ends = start && end ? kilometresBetween(start, end) : 0;
+			const teleports = ends > Math.max(50, 2 * kilometres);
 			return {
 				mode,
-				implausible: mode === "unknown" && row.mode !== "unknown",
+				implausible: (mode === "unknown" && row.mode !== "unknown") || teleports,
 				date: localDate(row.start_time, row.utc_offset_minutes),
 				startMs: Date.parse(row.start_time),
 				endMs: Date.parse(row.end_time),
 				kilometres,
-				start: coordinates(row.start_latitude, row.start_longitude),
-				end: coordinates(row.end_latitude, row.end_longitude),
+				start,
+				end,
+				path: row.path
+					? (JSON.parse(row.path) as [number, number][]).map(([latitude, longitude]) => ({ latitude, longitude }))
+					: [],
 			};
 		}),
 	};

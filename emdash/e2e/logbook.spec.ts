@@ -167,14 +167,43 @@ test.describe("Logbook", () => {
 			await expect(map.locator(".flight")).toHaveCount(stats.totals.flights);
 		});
 
-		test("counts the train journeys and names the longest", async ({ page }) => {
+		test("tells each great rail journey stop by stop", async ({ page }) => {
 			await page.goto("/travel/logbook/journeys/");
 
 			const { trains } = stats.journeys;
+			const [greatest] = trains.great;
 			await expect(page.getByText(`${format(trains.journeys)} train journeys, ${format(trains.kilometres)} km`)).toBeVisible();
-			await expect(page.getByRole("list", { name: "The longest train journeys" }).getByRole("listitem").first()).toContainText(
-				`${trains.longest[0].from} → ${trains.longest[0].to}`,
+			const journey = page.getByRole("article", { name: `${greatest.from} to ${greatest.to}` });
+			await expect(journey.getByRole("list", { name: `Stops from ${greatest.from}` }).getByRole("listitem")).toHaveText(
+				greatest.stops.map(({ name }: { name: string }) => new RegExp(`^${name}`)),
 			);
+
+			const map = journey.getByRole("figure", { name: `Map of the train from ${greatest.from} to ${greatest.to}` });
+			await map.scrollIntoViewIfNeeded();
+			await expect(map.locator(".rail")).toHaveCount(1);
+		});
+
+		test("draws the train journeys on ink maps of Britain, Europe and Japan", async ({ page }) => {
+			await page.goto("/travel/logbook/journeys/");
+
+			for (const region of ["Britain", "Europe", "Japan"]) {
+				const map = page.getByRole("figure", { name: `Rail map of ${region}` });
+				await map.scrollIntoViewIfNeeded();
+				await expect(map.locator(".rail").first()).toBeAttached();
+				await expect(map).toContainText(`${region} · ${format(stats.maps[`rail-${region.toLowerCase()}`].journeys)} journeys`);
+			}
+		});
+
+		test("shows a calendar of walking for every year, newest first", async ({ page }) => {
+			await page.goto("/travel/logbook/journeys/");
+
+			const years = page.getByRole("list", { name: "A year of walking" }).getByRole("listitem");
+			await expect(years).toHaveCount(stats.journeys.walking.length);
+			await expect(years.first().getByRole("heading")).toHaveText(String(stats.journeys.walking.at(-1).year));
+
+			const calendar = years.first().getByRole("figure");
+			await calendar.scrollIntoViewIfNeeded();
+			await expect(calendar.locator("rect").first()).toBeAttached();
 		});
 
 		test("names the longest flights", async ({ page }) => {

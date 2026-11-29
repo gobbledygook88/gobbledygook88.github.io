@@ -63,7 +63,29 @@
       "probability": 0.9
      }
     ],
-    "activityType": "WALKING"
+    "activityType": "WALKING",
+    "simplifiedRawPath": {
+     "points": [
+      {
+       "latE7": 515000000,
+       "lngE7": -1500000,
+       "accuracyMeters": 10,
+       "timestamp": "2014-03-01T12:10:00Z"
+      },
+      {
+       "latE7": 0,
+       "lngE7": 0,
+       "accuracyMeters": 10,
+       "timestamp": "2014-03-01T12:20:00Z"
+      },
+      {
+       "latE7": 514600000,
+       "lngE7": -1700000,
+       "accuracyMeters": 10,
+       "timestamp": "2014-03-01T12:30:00Z"
+      }
+     ]
+    }
    }
   },
   {
