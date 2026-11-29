@@ -31,11 +31,19 @@ export interface Visit {
 	placeId: string;
 	/** Local date, YYYY-MM-DD */
 	date: string;
+	/** Milliseconds since the epoch */
+	startMs: number;
+	endMs: number;
 }
 
 export interface Journey {
 	mode: string;
+	/** Impossibly fast for what Google said it was: a glitch */
+	implausible: boolean;
 	date: string;
+	/** Milliseconds since the epoch */
+	startMs: number;
+	endMs: number;
 	kilometres: number;
 	start?: { latitude: number; longitude: number };
 	end?: { latitude: number; longitude: number };
@@ -65,6 +73,7 @@ interface PlaceRow {
 interface VisitRow {
 	place_id: string;
 	start_time: string;
+	end_time: string;
 	utc_offset_minutes: number | null;
 }
 
@@ -87,7 +96,7 @@ export async function readHistory(database: Database, boundaries: Boundaries): P
 		`SELECT places.*, count(visits.id) AS visits FROM places
 		JOIN visits ON visits.place_id = places.id GROUP BY places.id`,
 	);
-	const visitRows = await queryRows<VisitRow>(database, "SELECT place_id, start_time, utc_offset_minutes FROM visits");
+	const visitRows = await queryRows<VisitRow>(database, "SELECT place_id, start_time, end_time, utc_offset_minutes FROM visits");
 	const journeyRows = await queryRows<JourneyRow>(
 		database,
 		`SELECT mode, start_time, end_time, utc_offset_minutes, distance_metres,
@@ -111,13 +120,22 @@ export async function readHistory(database: Database, boundaries: Boundaries): P
 			usState: row.us_state,
 			visits: row.visits,
 		})),
-		visits: visitRows.map((row) => ({ placeId: row.place_id, date: localDate(row.start_time, row.utc_offset_minutes) })),
+		visits: visitRows.map((row) => ({
+			placeId: row.place_id,
+			date: localDate(row.start_time, row.utc_offset_minutes),
+			startMs: Date.parse(row.start_time),
+			endMs: Date.parse(row.end_time),
+		})),
 		journeys: journeyRows.map((row) => {
 			const kilometres = (row.distance_metres ?? 0) / 1000;
 			const hours = (Date.parse(row.end_time) - Date.parse(row.start_time)) / 3_600_000;
+			const mode = likelyMode(row.mode, kilometres, hours);
 			return {
-				mode: likelyMode(row.mode, kilometres, hours),
+				mode,
+				implausible: mode === "unknown" && row.mode !== "unknown",
 				date: localDate(row.start_time, row.utc_offset_minutes),
+				startMs: Date.parse(row.start_time),
+				endMs: Date.parse(row.end_time),
 				kilometres,
 				start: coordinates(row.start_latitude, row.start_longitude),
 				end: coordinates(row.end_latitude, row.end_longitude),
@@ -127,22 +145,32 @@ export async function readHistory(database: Database, boundaries: Boundaries): P
 }
 
 /** Fastest believable average speeds, in km/h, and longest believable journeys, in km */
-const LIMITS: Record<string, { speed: number; distance: number }> = {
+const LIMITS: Record<string, { speed: number; distance?: number }> = {
 	walking: { speed: 8, distance: 60 },
 	running: { speed: 25, distance: 100 },
 	cycling: { speed: 45, distance: 300 },
+	car: { speed: 160 },
+	taxi: { speed: 160 },
+	bus: { speed: 160 },
+	train: { speed: 350 },
 };
+
+/** A flight's average speed is somewhere between these, and even a short hop takes a while */
+const FLIGHT = { slowestSpeed: 250, fastestSpeed: 1000, shortestHours: 0.75 };
 
 /**
  * What Google's guess most likely was. The old Takeout sometimes calls a long
  * trip "walking", and often gives no mode for a flight: a journey too fast or
- * long for its mode is unknown, and a long, fast one is a flight.
+ * long for its mode is unknown, and a long one at a flight's speed is a
+ * flight. Anything faster than a plane is a glitch.
  */
 function likelyMode(mode: string, kilometres: number, hours: number): string {
-	const speed = hours > 0 ? kilometres / hours : 0;
-	if (kilometres >= 150 && speed >= 250) return "flight";
+	// No time taken: impossibly fast only if it went anywhere
+	const speed = hours > 0 ? kilometres / hours : kilometres > 1 ? Number.POSITIVE_INFINITY : 0;
+	const flightLike = speed >= FLIGHT.slowestSpeed && speed <= FLIGHT.fastestSpeed && hours >= FLIGHT.shortestHours;
+	if (kilometres >= 150 && flightLike) return "flight";
 	const limit = LIMITS[mode];
-	if (limit && (speed > limit.speed || kilometres > limit.distance)) return "unknown";
+	if (limit && (speed > limit.speed || kilometres > (limit.distance ?? Number.POSITIVE_INFINITY))) return "unknown";
 	return mode;
 }
 

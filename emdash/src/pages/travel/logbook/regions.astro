@@ -14,7 +14,6 @@ const areas = [
 		label: "Map of UK counties visited",
 		caption: "Counties and unitary authorities, as the ONS draws them",
 		sentence: `I have visited ${regions.uk_counties.length} out of ${UK_COUNTIES} counties and unitary authorities.`,
-		names: regions.uk_counties,
 	},
 	{
 		id: "london",
@@ -25,7 +24,6 @@ const areas = [
 		sentence: `I have visited ${regions.london_boroughs.length} out of ${LONDON_BOROUGHS} London boroughs${
 			regions.city_of_london ? ", and the City of London" : ""
 		}.`,
-		names: regions.london_boroughs,
 	},
 	{
 		id: "usa",
@@ -34,7 +32,6 @@ const areas = [
 		label: "Map of US states visited",
 		caption: "The lower 48 states",
 		sentence: `I have visited ${regions.us_states.length} out of ${US_STATES} states.`,
-		names: regions.us_states,
 	},
 ];
 ---
@@ -44,10 +41,6 @@ const areas = [
 	heading="Closer to home"
 	description="The UK counties, London boroughs and US states I've visited."
 >
-	<Fragment slot="lede">
-		<p>Countries are the big prize, but there's satisfaction in colouring in the smaller pieces too.</p>
-	</Fragment>
-
 	<Bars
 		label="Areas visited"
 		items={[
@@ -58,7 +51,7 @@ const areas = [
 	/>
 
 	{
-		areas.map(({ id, heading, map, label, caption, sentence, names }) => (
+		areas.map(({ id, heading, map, label, caption, sentence }) => (
 			<section aria-labelledby={id}>
 				<h2 id={id}>{heading}</h2>
 				<p>{sentence}</p>
@@ -67,10 +60,6 @@ const areas = [
 						{caption}
 					</SvgMap>
 				</div>
-				<details>
-					<summary>Which ones</summary>
-					<p class="names">{names.join(", ")}</p>
-				</details>
 			</section>
 		))
 	}
@@ -81,20 +70,5 @@ const areas = [
 	.area-map {
 		max-inline-size: 30em;
 		margin-inline: auto;
-	}
-
-	details {
-		max-inline-size: var(--content-width);
-		margin-inline: auto;
-		color: var(--color-muted);
-
-		& summary {
-			cursor: pointer;
-		}
-	}
-
-	.names {
-		color: var(--color-text);
-		font-size: 0.9em;
 	}
 </style>

@@ -1,5 +1,5 @@
 ---
-/** The places I've been: a map of them all, what kinds they are, favourites and extremes. */
+/** The places I've been: how many where, what kinds they are, and the furthest in each direction. */
 import Bars from "../../../components/logbook/Bars.astro";
 import Figures from "../../../components/logbook/Figures.astro";
 import LogbookLayout from "../../../components/logbook/LogbookLayout.astro";
@@ -19,13 +19,12 @@ const compass = [
 <LogbookLayout
 	chapter="/travel/logbook/places/"
 	heading="Places"
-	description="Every named place I've been since 2013: what kinds they are, my favourites, and the furthest in each direction."
+	description="The places I've been since 2013: where they cluster, what kinds they are, and the furthest in each direction."
 >
 	<Fragment slot="lede">
 		<p>
-			{formatNumber(totals.places)} places in {formatNumber(totals.cities)} cities. Here are the{" "}
-			{formatNumber(places.public)} with a name: museums and pubs, stations and bus stops. Homes and the places I go
-			every week stay off the map.
+			{formatNumber(totals.places)} places in {formatNumber(totals.cities)} cities. The map shows how many were in
+			each area, never exactly where: homes and the places I go every week stay off it altogether.
 		</p>
 	</Fragment>
 
@@ -40,8 +39,8 @@ const compass = [
 
 	<section aria-labelledby="map">
 		<h2 id="map">Everywhere</h2>
-		<LogbookMap label="Map of places visited" layer="logbook_unique_places.geojson" kind="places" />
-		<p class="hint">Zoom in, and select a dot for its name.</p>
+		<LogbookMap label="Map of places visited" layer="logbook_places.json" kind="grid" />
+		<p class="hint">The bigger the dot, the more places. Zoom in for more detail.</p>
 	</section>
 
 	<section aria-labelledby="kinds">
@@ -54,22 +53,6 @@ const compass = [
 				note: types.map((type) => `${type.label} ${formatNumber(type.places)}`).join(" · "),
 			}))}
 		/>
-	</section>
-
-	<section aria-labelledby="favourites">
-		<h2 id="favourites">Favourites</h2>
-		<p>The places I've been back to most, apart from stations, offices and errands.</p>
-		<ol class="favourites" aria-label="Most visited places">
-			{
-				places.favourites.map(({ name, where, visits }, rank) => (
-					<li data-reveal style={`--rank: ${rank}`}>
-						<span class="name">{name}</span>
-						<span class="where">{where}</span>
-						<span class="visits">{formatNumber(visits)} visits</span>
-					</li>
-				))
-			}
-		</ol>
 	</section>
 
 	<section aria-labelledby="furthest">
@@ -99,52 +82,6 @@ const compass = [
 	.hint {
 		color: var(--color-muted);
 		font-size: 0.85em;
-	}
-
-	.favourites {
-		display: grid;
-		gap: 0.5em;
-		max-inline-size: 36em;
-		margin: 1.5em auto;
-		padding: 0;
-		list-style: none;
-		counter-reset: favourite;
-		text-align: start;
-
-		& li {
-			display: grid;
-			grid-template-columns: 2em 1fr auto;
-			column-gap: 0.75em;
-			padding-block: 0.5em;
-			border-block-end: 1px dotted var(--color-border);
-			counter-increment: favourite;
-			transition-delay: calc(var(--rank) * 60ms);
-
-			&::before {
-				content: counter(favourite);
-				grid-row: span 2;
-				color: var(--color-accent);
-				font-size: 1.4em;
-				line-height: 1.2;
-			}
-		}
-
-		& .name {
-			color: var(--color-text-strong);
-		}
-
-		& .where {
-			grid-column: 2;
-			color: var(--color-muted);
-			font-size: 0.9em;
-		}
-
-		& .visits {
-			grid-row: 1;
-			grid-column: 3;
-			color: var(--color-muted);
-			font-variant-numeric: tabular-nums;
-		}
 	}
 
 	/* North at the top, south at the bottom, west and east either side */

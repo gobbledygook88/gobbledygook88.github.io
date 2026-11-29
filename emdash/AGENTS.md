@@ -60,7 +60,7 @@ and progress log live outside git in `.context/emdash-migration-plan.md` at the 
 | Blog post | `/blog/[slug]/` | `PostBody.astro`: Portable Text with `CodeBlock` (plain `<pre><code>` from the server; `scripts/code-highlighter.ts` colours it in the browser with highlight.js, Solarized Light, loaded only on pages with code) and `MathFormula` (`math` objects with a `latex` string, inline or block; KaTeX to MathML in `src/lib/math.ts`) |
 | Walks / Travel | `/walks/`, `/travel/` | Newest first (`EntryList.astro`); travel starts with a Logbook link |
 | Walk / trip | `/walks/[slug]/`, `/travel/[slug]/` | `components/trip/TripPage.astro`: sticky map (`RouteMap` + `scripts/route-map.ts`, Leaflet bundled, OpenStreetMap tiles), headline video, route summary, then the story and `Waypoint`s. Hovering/tapping a waypoint with coordinates moves the map marker |
-| Logbook | `/travel/logbook/` and `journeys/`, `places/`, `years/`, `regions/` | Five chapters (`src/pages/travel/logbook/`) sharing `components/logbook/LogbookLayout.astro`: chapter nav, next-chapter link, cross-document view transitions, and the shared styles. Static data, not CMS content: `src/lib/logbook.ts` reads `src/data/logbook-statistics.json`; ink SVG maps (`public/travel/logbook/*.svg`, inlined by `SvgMap.astro` when scrolled near) and Leaflet layers for the zoomable places maps (`*.geojson`, `LogbookMap.astro`), all built by `pnpm logbook build`. `scripts/logbook.ts` reveals sections, counts numbers up, plays the world map year by year (with a slider) and draws flights; the server renders the final state, and motion is off for `prefers-reduced-motion` |
+| Logbook | `/travel/logbook/` and `journeys/`, `places/`, `years/`, `regions/` | Five chapters (`src/pages/travel/logbook/`) sharing `components/logbook/LogbookLayout.astro`: chapter nav, next-chapter link, cross-document view transitions, and the shared styles. Static data, not CMS content: `src/lib/logbook.ts` reads `src/data/logbook-statistics.json`; ink SVG maps (`public/travel/logbook/*.svg`, inlined by `SvgMap.astro` when scrolled near) and Leaflet layers for the zoomable maps (`LogbookMap.astro`: the places grid as sized orange dots, the furthest places as orange pins), all built by `pnpm logbook build`. `scripts/logbook.ts` reveals sections, counts numbers up, plays the world map year by year (with a slider) and draws flights; the server renders the final state, and motion is off for `prefers-reduced-motion` |
 
 URLs must match the old site (`/<section>/<slug>/`, as set in each collection's `urlPattern`). The template's blog pages, styles and Inter/JetBrains fonts were removed.
 
@@ -89,8 +89,13 @@ places just off a coast in that country. `pnpm logbook build` (`logbook/build.ts
 writes the pages' statistics, SVG maps and place layers (`--site` to write elsewhere). Counts use every
 place visited; countries come from Google, or from Natural Earth boundaries for places Google no longer
 knows (Hong Kong counts as its own country). Journeys too fast or long for their mode count as unknown,
-and long fast ones as flights (`likelyMode` in `page-data/history.ts`); flight ends are named after the
-biggest Natural Earth city nearby in the same country. Only "public" places are mapped or named
+and long ones at a plane's speed (and at least 45 minutes) as flights (`likelyMode` in
+`page-data/history.ts`); flight ends are named after the biggest Natural Earth city nearby in the same
+country. Train legs within 6 hours of each other join into one journey (`trainJourneys` in
+`page-data/statistics.ts`), with what's between them and any legs after the last train that reach a
+station, skipping impossibly fast glitches; each end is named after the station visited just before or
+after. The places map is published only as counts per grid cell per zoom (`page-data/place-grid.ts`,
+`logbook_places.json`, max zoom 11, cells about 1.5 km in London), never exact places. Only "public" places are mapped or named
 (`page-data/public-places.ts`): with a name, no `semantic_type`, not only address types (`premise`,
 `street_address`…), visited at most 50 times, and over 30 m from any private place. `pnpm logbook update
 [<export>...]` runs import, enrich and build in turn.

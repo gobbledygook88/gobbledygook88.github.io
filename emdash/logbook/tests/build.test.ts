@@ -16,6 +16,7 @@ const EXPORTS = [
 	"timeline-holidays.json",
 	"timeline-asia.json",
 	"timeline-regular.json",
+	"timeline-rail.json",
 ].map(fixture);
 
 describe("building the logbook pages' data", () => {
@@ -33,10 +34,9 @@ describe("building the logbook pages' data", () => {
 
 	const statistics = async () => JSON.parse(await readFile(join(site, "src/data/logbook-statistics.json"), "utf8"));
 	const layerFile = (name: string) => readFile(join(site, "public/travel/logbook", name), "utf8");
-	const mappedPlaces = async () =>
-		JSON.parse(await layerFile("logbook_unique_places.geojson"))
-			.features.map((feature: GeoJSON.Feature) => feature.properties?.name)
-			.sort();
+	/** The places map: per zoom level, grid cells of [latitude, longitude, places] */
+	const placeGrid = async (): Promise<{ zooms: Record<string, [number, number, number][]> }> =>
+		JSON.parse(await layerFile("logbook_places.json"));
 	/** The names of the areas a map marks as visited */
 	const visitedOn = async (map: string) =>
 		[...(await layerFile(map)).matchAll(/<path class="visited"[^>]*><title>([^<]+)<\/title>/g)]
@@ -47,12 +47,12 @@ describe("building the logbook pages' data", () => {
 		test("counts the countries and continents visited, with Hong Kong as its own country", async () => {
 			const { totals, continents } = await statistics();
 
-			assert.equal(totals.countries, 4);
+			assert.equal(totals.countries, 5);
 			assert.equal(totals.continents, 3);
 			assert.deepEqual(continents, [
 				{ name: "Asia", countries: ["Hong Kong", "Japan"] },
+				{ name: "North America", countries: ["Canada", "United States of America"] },
 				{ name: "Europe", countries: ["United Kingdom"] },
-				{ name: "North America", countries: ["United States of America"] },
 			]);
 		});
 
@@ -63,6 +63,7 @@ describe("building the logbook pages' data", () => {
 				countries.map(({ name, first_visit }: { name: string; first_visit: string }) => [name, first_visit]),
 				[
 					["United Kingdom", "2014-03"],
+					["Canada", "2026-08"],
 					["United States of America", "2026-10"],
 					["Hong Kong", "2026-11"],
 					["Japan", "2026-11"],
@@ -73,7 +74,13 @@ describe("building the logbook pages' data", () => {
 		test("marks each visited country on the world map with the year of the first visit", async () => {
 			const world = await layerFile("world.svg");
 
-			assert.deepEqual(await visitedOn("world.svg"), ["Hong Kong", "Japan", "United Kingdom", "United States of America"]);
+			assert.deepEqual(await visitedOn("world.svg"), [
+				"Canada",
+				"Hong Kong",
+				"Japan",
+				"United Kingdom",
+				"United States of America",
+			]);
 			assert.match(world, /<path class="visited" data-code="GB" data-first="2014"/);
 			// Too small to see at world scale, so it also gets a dot
 			assert.match(world, /<circle class="visited dot" data-code="HK" data-first="2026"/);
@@ -84,23 +91,31 @@ describe("building the logbook pages' data", () => {
 		test("counts every place and city visited", async () => {
 			const { totals } = await statistics();
 
-			assert.equal(totals.places, 12);
-			assert.equal(totals.cities, 4);
+			assert.equal(totals.places, 14);
+			assert.equal(totals.cities, 6);
 		});
 
-		test("maps the named places, but never homes, plain addresses or anywhere too regular", async () => {
-			assert.deepEqual(await mappedPlaces(), [
-				"Bellagio",
-				"Brighton Palace Pier",
-				"British Museum",
-				"Great Court Cafe",
-				"Heathrow Airport",
-				"Victoria Peak",
-			]);
+		test("maps only named places, never homes, plain addresses or anywhere too regular", async () => {
+			// Bellagio, Brighton Palace Pier, British Museum, Great Court Cafe, Heathrow Airport, Victoria Peak
+			// and two Union Stations
+			assert.equal((await statistics()).places.public, 8);
+			for (const [zoom, cells] of Object.entries((await placeGrid()).zooms)) {
+				assert.equal(
+					cells.reduce((total, [, , places]) => total + places, 0),
+					8,
+					`zoom ${zoom}`,
+				);
+			}
 		});
 
-		test("doesn't map a named place that sits at a private address", async () => {
-			assert.ok(!(await mappedPlaces()).includes("Flat Noodle Bar"));
+		test("maps places as clusters on a grid, never where they actually are", async () => {
+			const grid = await placeGrid();
+			const closest = Object.values(grid.zooms).at(-1) ?? [];
+			const museum = { latitude: 51.5194, longitude: -0.127 };
+
+			assert.ok(closest.length > 0);
+			assert.ok(closest.every(([latitude, longitude]) => latitude !== museum.latitude || longitude !== museum.longitude));
+			assert.doesNotMatch(JSON.stringify(grid), /British Museum/);
 		});
 
 		test("groups the places by kind", async () => {
@@ -114,18 +129,14 @@ describe("building the logbook pages' data", () => {
 						{ label: "Museums", places: 1 },
 					],
 				},
+				{ kind: "transport", label: "Getting around", places: 2, types: [{ label: "Train stations", places: 2 }] },
 				{ kind: "food", label: "Food", places: 1, types: [{ label: "Cafés", places: 1 }] },
 				{ kind: "stays", label: "Places to stay", places: 1, types: [{ label: "Places to stay", places: 1 }] },
 			]);
 		});
 
-		test("names the favourite places, most visited first", async () => {
-			const { favourites } = (await statistics()).places;
-
-			assert.deepEqual(favourites.slice(0, 2), [
-				{ name: "British Museum", where: "London, United Kingdom", visits: 2 },
-				{ name: "Great Court Cafe", where: "London, United Kingdom", visits: 2 },
-			]);
+		test("doesn't publish how often any place was visited", async () => {
+			assert.equal((await statistics()).places.favourites, undefined);
 		});
 
 		test("names the furthest places in each direction", async () => {
@@ -142,13 +153,15 @@ describe("building the logbook pages' data", () => {
 		test("adds up the distance travelled each way", async () => {
 			const { totals, journeys } = await statistics();
 
-			assert.equal(totals.kilometres, 10621);
+			assert.equal(totals.kilometres, 12843);
 			assert.deepEqual(
 				journeys.modes.map(({ label, kilometres }: { label: string; kilometres: number }) => [label, kilometres]),
 				[
 					["Flying", 10600],
-					["Train", 15],
-					["Not sure", 5],
+					["Train", 1500],
+					["Car", 400],
+					// A 20-minute "car" journey of 337 km is a glitch, not a flight
+					["Not sure", 342],
 					["Walking", 1],
 				],
 			);
@@ -164,6 +177,18 @@ describe("building the logbook pages' data", () => {
 		});
 	});
 
+	describe("trains", () => {
+		test("joins a train's legs into one journey, named after the stations at each end", async () => {
+			const { trains } = (await statistics()).journeys;
+
+			// London's short hop, the Toronto to Winnipeg train (in three legs, the last of which Google
+			// took for a car, ending at Winnipeg's station), and a hop the next day
+			assert.equal(trains.journeys, 3);
+			assert.equal(trains.kilometres, 1900);
+			assert.deepEqual(trains.longest[0], { date: "2026-08-10", from: "Toronto", to: "Winnipeg", kilometres: 1800 });
+		});
+	});
+
 	describe("years", () => {
 		test("sums up each year", async () => {
 			const [first] = (await statistics()).years;
@@ -175,6 +200,7 @@ describe("building the logbook pages' data", () => {
 				new_places: 4,
 				kilometres: 1006,
 				flights: 0,
+				trains: 0,
 				countries: ["United Kingdom"],
 				new_countries: ["United Kingdom"],
 				months: [0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0],

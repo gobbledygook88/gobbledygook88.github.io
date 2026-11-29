@@ -10,6 +10,8 @@ export const GOOGLE_PLACES = {
 	ChIJ_malmo: { name: "Malmö Central Station", types: ["train_station"], city: "Malmö", region: "Skåne County", country: "Sweden", countryCode: "SE" },
 	// Visited every morning for 51 days: too regular to show
 	ChIJ_local: { name: "Corner Coffee", types: ["cafe"], city: "Brighton", region: "England", country: "United Kingdom", countryCode: "GB" },
+	ChIJ_union: { name: "Union Station", types: ["train_station"], city: "Toronto", region: "Ontario", country: "Canada", countryCode: "CA" },
+	ChIJ_winnipeg_station: { name: "Union Station", types: ["train_station"], city: "Winnipeg", region: "Manitoba", country: "Canada", countryCode: "CA" },
 	ChIJ_peak: { name: "Victoria Peak", types: ["tourist_attraction"], city: "Hong Kong", region: "Hong Kong Island", country: "Hong Kong", countryCode: "HK" },
 	ChIJ_flat: { name: "Flat 3, 10 Example Street", types: ["premise"], city: "Hong Kong", region: "Kowloon", country: "Hong Kong", countryCode: "HK" },
 	// A business Google guessed at the flat's address, a few metres away

@@ -21,7 +21,7 @@
 		"visits": 15343,
 		"journeys": 19555,
 		"kilometres": 399399,
-		"flights": 78
+		"flights": 76
 	},
 	"continents": [
 		{
@@ -260,8 +260,14 @@
 			{
 				"mode": "flight",
 				"label": "Flying",
-				"kilometres": 273591,
-				"journeys": 90
+				"kilometres": 227823,
+				"journeys": 77
+			},
+			{
+				"mode": "unknown",
+				"label": "Not sure",
+				"kilometres": 69267,
+				"journeys": 5360
 			},
 			{
 				"mode": "train",
@@ -276,16 +282,10 @@
 				"journeys": 3224
 			},
 			{
-				"mode": "unknown",
-				"label": "Not sure",
-				"kilometres": 23231,
-				"journeys": 5343
-			},
-			{
 				"mode": "car",
 				"label": "Car",
-				"kilometres": 20686,
-				"journeys": 840
+				"kilometres": 20418,
+				"journeys": 836
 			},
 			{
 				"mode": "walking",
@@ -379,7 +379,44 @@
 				"to": "San Francisco",
 				"kilometres": 8636
 			}
-		]
+		],
+		"trains": {
+			"journeys": 678,
+			"kilometres": 42607,
+			"longest": [
+				{
+					"date": "2023-11-19",
+					"from": "Toronto",
+					"to": "Vancouver",
+					"kilometres": 4035
+				},
+				{
+					"date": "2024-12-01",
+					"from": "Perth",
+					"to": "Sydney",
+					"kilometres": 4024
+				},
+				{
+					"date": "2024-07-05",
+					"from": "Zürich",
+					"to": "København",
+					"kilometres": 1349
+				},
+				{
+					"date": "2022-12-13",
+					"from": "Wuppertal",
+					"to": "Budapest",
+					"kilometres": 1315
+				},
+				{
+					"date": "2024-10-31",
+					"from": "Tokyo",
+					"to": "Tokyo",
+					"via": "Morioka",
+					"kilometres": 1003
+				}
+			]
+		}
 	},
 	"places": {
 		"public": 3498,
@@ -615,58 +652,6 @@
 				]
 			}
 		],
-		"favourites": [
-			{
-				"name": "Wimbledon Leisure Centre and Spa",
-				"where": "London, United Kingdom",
-				"visits": 47
-			},
-			{
-				"name": "Lidl",
-				"where": "London, United Kingdom",
-				"visits": 46
-			},
-			{
-				"name": "Waitrose & Partners",
-				"where": "London, United Kingdom",
-				"visits": 39
-			},
-			{
-				"name": "Whitecross Market",
-				"where": "London, United Kingdom",
-				"visits": 38
-			},
-			{
-				"name": "Sainsbury's",
-				"where": "London, United Kingdom",
-				"visits": 36
-			},
-			{
-				"name": "Sainsbury's Local",
-				"where": "London, United Kingdom",
-				"visits": 32
-			},
-			{
-				"name": "ODEON Wimbledon",
-				"where": "London, United Kingdom",
-				"visits": 27
-			},
-			{
-				"name": "Creovation",
-				"where": "London, United Kingdom",
-				"visits": 26
-			},
-			{
-				"name": "Premier Inn London Kensington Olympia",
-				"where": "London, United Kingdom",
-				"visits": 25
-			},
-			{
-				"name": "Whole Foods Market",
-				"where": "London, United Kingdom",
-				"visits": 25
-			}
-		],
 		"furthest": {
 			"north": {
 				"name": "Tromsø Airport",
@@ -702,6 +687,7 @@
 			"new_places": 24,
 			"kilometres": 105,
 			"flights": 0,
+			"trains": 1,
 			"countries": [
 				"United Kingdom"
 			],
@@ -730,6 +716,7 @@
 			"new_places": 150,
 			"kilometres": 64555,
 			"flights": 2,
+			"trains": 6,
 			"countries": [
 				"Canada",
 				"United Kingdom"
@@ -759,6 +746,7 @@
 			"new_places": 263,
 			"kilometres": 9104,
 			"flights": 0,
+			"trains": 9,
 			"countries": [
 				"France",
 				"United Kingdom"
@@ -788,6 +776,7 @@
 			"new_places": 240,
 			"kilometres": 7105,
 			"flights": 0,
+			"trains": 6,
 			"countries": [
 				"China",
 				"United Kingdom"
@@ -816,7 +805,8 @@
 			"places": 584,
 			"new_places": 462,
 			"kilometres": 36322,
-			"flights": 8,
+			"flights": 7,
+			"trains": 27,
 			"countries": [
 				"Austria",
 				"Croatia",
@@ -852,6 +842,7 @@
 			"new_places": 301,
 			"kilometres": 18244,
 			"flights": 6,
+			"trains": 32,
 			"countries": [
 				"Austria",
 				"Germany",
@@ -886,6 +877,7 @@
 			"new_places": 421,
 			"kilometres": 38154,
 			"flights": 7,
+			"trains": 39,
 			"countries": [
 				"Japan",
 				"Poland",
@@ -918,6 +910,7 @@
 			"new_places": 142,
 			"kilometres": 6988,
 			"flights": 2,
+			"trains": 31,
 			"countries": [
 				"Poland",
 				"United Kingdom"
@@ -945,6 +938,7 @@
 			"new_places": 242,
 			"kilometres": 8912,
 			"flights": 2,
+			"trains": 78,
 			"countries": [
 				"Spain",
 				"United Kingdom"
@@ -972,6 +966,7 @@
 			"new_places": 384,
 			"kilometres": 41385,
 			"flights": 12,
+			"trains": 110,
 			"countries": [
 				"Austria",
 				"Belgium",
@@ -1011,7 +1006,8 @@
 			"places": 569,
 			"new_places": 378,
 			"kilometres": 64189,
-			"flights": 12,
+			"flights": 11,
+			"trains": 148,
 			"countries": [
 				"Canada",
 				"India",
@@ -1043,6 +1039,7 @@
 			"new_places": 570,
 			"kilometres": 92692,
 			"flights": 22,
+			"trains": 102,
 			"countries": [
 				"Australia",
 				"Denmark",
@@ -1091,6 +1088,7 @@
 			"new_places": 6,
 			"kilometres": 135,
 			"flights": 0,
+			"trains": 1,
 			"countries": [
 				"United Kingdom"
 			],
@@ -1117,6 +1115,7 @@
 			"new_places": 104,
 			"kilometres": 11508,
 			"flights": 5,
+			"trains": 88,
 			"countries": [
 				"Denmark",
 				"Portugal",

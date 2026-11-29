@@ -1,0 +1,140 @@
+{
+ "semanticSegments": [
+  {
+   "startTime": "2026-08-10T10:00:00.000-05:00",
+   "endTime": "2026-08-10T11:00:00.000-05:00",
+   "startTimeTimezoneUtcOffsetMinutes": -300,
+   "endTimeTimezoneUtcOffsetMinutes": -300,
+   "visit": {
+    "hierarchyLevel": 0,
+    "probability": 0.9,
+    "topCandidate": {
+     "placeId": "ChIJ_union",
+     "semanticType": "UNKNOWN",
+     "probability": 0.9,
+     "placeLocation": {
+      "latLng": "43.6453°, -79.3806°"
+     }
+    }
+   }
+  },
+  {
+   "startTime": "2026-08-10T11:00:00.000-05:00",
+   "endTime": "2026-08-10T18:00:00.000-05:00",
+   "startTimeTimezoneUtcOffsetMinutes": -300,
+   "endTimeTimezoneUtcOffsetMinutes": -300,
+   "activity": {
+    "start": {
+     "latLng": "44.5°, -79.9°"
+    },
+    "end": {
+     "latLng": "46.49°, -80.99°"
+    },
+    "distanceMeters": 400000,
+    "probability": 0.9,
+    "topCandidate": {
+     "type": "IN_TRAIN",
+     "probability": 0.9
+    }
+   }
+  },
+  {
+   "startTime": "2026-08-10T18:30:00.000-05:00",
+   "endTime": "2026-08-11T08:00:00.000-05:00",
+   "startTimeTimezoneUtcOffsetMinutes": -300,
+   "endTimeTimezoneUtcOffsetMinutes": -300,
+   "activity": {
+    "start": {
+     "latLng": "46.49°, -80.99°"
+    },
+    "end": {
+     "latLng": "50.1°, -91.92°"
+    },
+    "distanceMeters": 1000000,
+    "probability": 0.9,
+    "topCandidate": {
+     "type": "IN_TRAIN",
+     "probability": 0.9
+    }
+   }
+  },
+  {
+   "startTime": "2026-08-11T08:00:00.000-05:00",
+   "endTime": "2026-08-11T08:20:00.000-05:00",
+   "startTimeTimezoneUtcOffsetMinutes": -300,
+   "endTimeTimezoneUtcOffsetMinutes": -300,
+   "activity": {
+    "start": {
+     "latLng": "48.0°, -85.0°"
+    },
+    "end": {
+     "latLng": "50.1°, -91.92°"
+    },
+    "distanceMeters": 337000,
+    "probability": 0.9,
+    "topCandidate": {
+     "type": "IN_PASSENGER_VEHICLE",
+     "probability": 0.9
+    }
+   }
+  },
+  {
+   "startTime": "2026-08-11T09:00:00.000-05:00",
+   "endTime": "2026-08-11T16:00:00.000-05:00",
+   "startTimeTimezoneUtcOffsetMinutes": -300,
+   "endTimeTimezoneUtcOffsetMinutes": -300,
+   "activity": {
+    "start": {
+     "latLng": "50.1°, -91.92°"
+    },
+    "end": {
+     "latLng": "49.89°, -97.13°"
+    },
+    "distanceMeters": 400000,
+    "probability": 0.9,
+    "topCandidate": {
+     "type": "IN_PASSENGER_VEHICLE",
+     "probability": 0.9
+    }
+   }
+  },
+  {
+   "startTime": "2026-08-11T16:00:00.000-05:00",
+   "endTime": "2026-08-11T16:30:00.000-05:00",
+   "startTimeTimezoneUtcOffsetMinutes": -300,
+   "endTimeTimezoneUtcOffsetMinutes": -300,
+   "visit": {
+    "hierarchyLevel": 0,
+    "probability": 0.9,
+    "topCandidate": {
+     "placeId": "ChIJ_winnipeg_station",
+     "semanticType": "UNKNOWN",
+     "probability": 0.9,
+     "placeLocation": {
+      "latLng": "49.889°, -97.133°"
+     }
+    }
+   }
+  },
+  {
+   "startTime": "2026-08-12T09:00:00.000-05:00",
+   "endTime": "2026-08-12T10:00:00.000-05:00",
+   "startTimeTimezoneUtcOffsetMinutes": -300,
+   "endTimeTimezoneUtcOffsetMinutes": -300,
+   "activity": {
+    "start": {
+     "latLng": "49.89°, -97.13°"
+    },
+    "end": {
+     "latLng": "49.97°, -98.29°"
+    },
+    "distanceMeters": 85000,
+    "probability": 0.9,
+    "topCandidate": {
+     "type": "IN_TRAIN",
+     "probability": 0.9
+    }
+   }
+  }
+ ]
+}

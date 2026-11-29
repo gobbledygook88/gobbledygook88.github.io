@@ -42,7 +42,7 @@ const title = index === 0 ? "Logbook" : `${current.title}: Logbook`;
 		<header class="chapter-header">
 			<p class="kicker">Logbook</p>
 			<h1>{heading}</h1>
-			<div class="lede"><slot name="lede" /></div>
+			{Astro.slots.has("lede") && <div class="lede"><slot name="lede" /></div>}
 		</header>
 
 		<slot />

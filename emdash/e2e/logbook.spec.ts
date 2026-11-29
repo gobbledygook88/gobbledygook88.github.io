@@ -108,6 +108,16 @@ test.describe("Logbook", () => {
 			);
 		});
 
+		test("says where the data comes from", async ({ page }) => {
+			await page.goto("/travel/logbook/");
+
+			const month = (yearMonth: string) =>
+				new Date(`${yearMonth}-01T00:00:00Z`).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+			await expect(
+				page.getByText(`Data collected via Google Timeline from ${month(stats.coverage.from)} to ${month(stats.coverage.to)}`),
+			).toBeVisible();
+		});
+
 		test("lists the countries in the order I first visited them", async ({ page }) => {
 			await page.goto("/travel/logbook/");
 
@@ -141,7 +151,9 @@ test.describe("Logbook", () => {
 		test("adds up the distance travelled, and how", async ({ page }) => {
 			await page.goto("/travel/logbook/journeys/");
 
-			await expect(page.getByText(`adds up to ${format(stats.totals.kilometres)} km`)).toBeVisible();
+			await expect(page.getByLabel("Journeys in numbers").getByRole("definition").first()).toHaveText(
+				`${format(stats.totals.kilometres)}km`,
+			);
 			const modes = page.getByRole("list", { name: "Distance by way of travelling" }).getByRole("listitem");
 			await expect(modes.first()).toContainText(stats.journeys.modes[0].label);
 			await expect(modes.first()).toContainText(`${format(stats.journeys.modes[0].kilometres)} km`);
@@ -155,6 +167,16 @@ test.describe("Logbook", () => {
 			await expect(map.locator(".flight")).toHaveCount(stats.totals.flights);
 		});
 
+		test("counts the train journeys and names the longest", async ({ page }) => {
+			await page.goto("/travel/logbook/journeys/");
+
+			const { trains } = stats.journeys;
+			await expect(page.getByText(`${format(trains.journeys)} train journeys, ${format(trains.kilometres)} km`)).toBeVisible();
+			await expect(page.getByRole("list", { name: "The longest train journeys" }).getByRole("listitem").first()).toContainText(
+				`${trains.longest[0].from} → ${trains.longest[0].to}`,
+			);
+		});
+
 		test("names the longest flights", async ({ page }) => {
 			await page.goto("/travel/logbook/journeys/");
 
@@ -166,23 +188,26 @@ test.describe("Logbook", () => {
 	});
 
 	test.describe("places", () => {
-		test("maps thousands of places on one canvas", async ({ page }) => {
+		test("maps how many places are in each area, never exactly where", async ({ page }) => {
+			const layers: string[] = [];
+			page.on("request", (request) => {
+				if (request.url().includes("/travel/logbook/logbook_")) layers.push(new URL(request.url()).pathname);
+			});
 			await page.goto("/travel/logbook/places/");
 
 			const map = page.getByRole("region", { name: "Map of places visited" });
 			await map.scrollIntoViewIfNeeded();
 			await expect(map.locator("canvas")).toBeVisible();
+			expect(layers).toContain("/travel/logbook/logbook_places.json");
 		});
 
-		test("groups the places by kind, and names the favourites", async ({ page }) => {
+		test("groups the places by kind, without saying where I go most", async ({ page }) => {
 			await page.goto("/travel/logbook/places/");
 
 			await expect(page.getByRole("list", { name: "Places by kind" }).getByRole("listitem").first()).toContainText(
 				stats.places.kinds[0].label,
 			);
-			await expect(page.getByRole("list", { name: "Most visited places" }).getByRole("listitem").first()).toContainText(
-				stats.places.favourites[0].name,
-			);
+			await expect(page.getByRole("heading", { name: "Favourites" })).toHaveCount(0);
 		});
 
 		test("names the furthest places in each direction", async ({ page }) => {
@@ -217,6 +242,15 @@ test.describe("Logbook", () => {
 			await expect(years.first().getByRole("list", { name: `Visits each month of ${lastYear}` }).getByRole("listitem")).toHaveCount(12);
 		});
 
+		test("counts each year's flights and trains", async ({ page }) => {
+			const latest = stats.years.at(-1);
+			await page.goto("/travel/logbook/years/");
+
+			const year = page.getByRole("article").first();
+			await expect(year.getByRole("term")).toContainText(["Flights", "Trains"]);
+			await expect(year.getByRole("definition").last()).toHaveText(format(latest.trains));
+		});
+
 		test("marks the months with no record", async ({ page }) => {
 			const [gap] = stats.coverage.gaps;
 			await page.goto("/travel/logbook/years/");
@@ -240,6 +274,7 @@ test.describe("Logbook", () => {
 				),
 			).toBeVisible();
 			await expect(page.getByText(`I have visited ${stats.regions.us_states.length} out of 50 states.`)).toBeVisible();
+			await expect(page.getByText("Which ones")).toHaveCount(0);
 
 			for (const [map, visited] of [
 				["Map of UK counties visited", stats.regions.uk_counties.length],

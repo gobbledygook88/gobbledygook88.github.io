@@ -77,11 +77,11 @@ export function computeStatistics(
 				.sort((a, b) => b.kilometres - a.kilometres)
 				.slice(0, 5)
 				.map(({ date, from, to, kilometres }) => ({ date, from, to, kilometres })),
+			trains: trainsIn(history, boundaries),
 		},
 		places: {
 			public: publicPlaces.length,
 			kinds: kindsOf(publicPlaces),
-			favourites: favouritesOf(publicPlaces),
 			furthest: furthestOf(publicPlaces),
 		},
 		years: yearsOf(history, placesById, countries, flights),
@@ -147,34 +147,157 @@ function longestWalk(journeys: Journey[]) {
 	return date ? { date, kilometres: round(kilometres, 1) } : undefined;
 }
 
+type Point = { latitude: number; longitude: number };
+
 /**
- * Flights with both ends known, named after the biggest city near each end
- * in the same country (an airport's own address is usually a suburb), or
- * failing that the nearest place's city or country
+ * Names a point by what's around it: the biggest city nearby in the same
+ * country (Natural Earth's populated places), or a visited place's town.
  */
-export function flightsIn(history: History, { cities, countries }: Pick<Boundaries, "cities" | "countries">): Flight[] {
+function placeNamer(history: History, { cities, countries }: Pick<Boundaries, "cities" | "countries">) {
 	const withCity = history.places.filter((place) => place.city);
 	const withCountry = history.places.filter((place) => place.country);
-	const nearestWithin = (places: Place[], point: { latitude: number; longitude: number }) => {
-		const nearest = minBy(places, (place) => kilometresBetween(place, point));
-		return nearest && kilometresBetween(nearest, point) <= 60 ? nearest : undefined;
+	// A country's name comes from its main outline, not an outlying territory's
+	const countryNames = new Map(
+		countries.features
+			.filter(({ properties }) => properties.main)
+			.map(({ properties }) => [String(properties.code), String(properties.name)]),
+	);
+	const countryOf = (point: Point) => areaContaining(countries.areas, point, { inCountry: true });
+	const bigCity = (point: Point, kilometres: number) => {
+		const country = countryOf(point);
+		const sameCountry = cities.filter((city) => city.country === country && kilometresBetween(city, point) <= kilometres);
+		return maxBy(sameCountry, (city) => city.population)?.name;
 	};
-	const nameNear = (point: { latitude: number; longitude: number }) => {
-		const country = areaContaining(countries.areas, point, { inCountry: true });
-		const sameCountry = cities.filter((city) => city.country === country && kilometresBetween(city, point) <= 75);
-		return (
-			maxBy(sameCountry, (city) => city.population)?.name ??
-		nearestWithin(withCity, point)?.city ??
-			nearestWithin(withCountry, point)?.country?.name ??
-			""
-		);
+	/** The town Google gave a visited place nearby, without any district after a comma */
+	const town = (point: Point, kilometres: number) => {
+		const place = minBy(withCity, (candidate) => kilometresBetween(candidate, point));
+		return place?.city && kilometresBetween(place, point) <= kilometres ? place.city.split(",")[0] : undefined;
 	};
+	/** The country it's in, or failing that (out at sea) the country of a visited place nearby */
+	const country = (point: Point) => {
+		const nearby = minBy(withCountry, (place) => kilometresBetween(place, point));
+		const nearbyCountry = nearby && kilometresBetween(nearby, point) <= 60 ? nearby.country?.name : undefined;
+		return countryNames.get(countryOf(point) ?? "") ?? nearbyCountry ?? "";
+	};
+	return {
+		/** An airport is named after the city it serves, not its suburb */
+		airport: (point: Point) => bigCity(point, 75) ?? town(point, 60) ?? country(point),
+		/** A station is named after its city, or failing that its own town */
+		station: (point: Point) => bigCity(point, 20) ?? town(point, 3) ?? bigCity(point, 100) ?? town(point, 60) ?? country(point),
+	};
+}
+
+/** Flights with both ends known, named after the cities they served */
+export function flightsIn(history: History, boundaries: Pick<Boundaries, "cities" | "countries">): Flight[] {
+	const { airport } = placeNamer(history, boundaries);
 	return history.journeys.flatMap(({ mode, date, start, end }) => {
 		if (mode !== "flight" || !start || !end) return [];
 		const kilometres = kilometresBetween(start, end);
 		if (kilometres < SHORTEST_FLIGHT_KM) return [];
-		return [{ date, from: nameNear(start), to: nameNear(end), kilometres: Math.round(kilometres), start, end }];
+		return [{ date, from: airport(start), to: airport(end), kilometres: Math.round(kilometres), start, end }];
 	});
+}
+
+/** Legs of one train journey are at most this far apart in time (station stops, changes) */
+const BETWEEN_LEGS_MS = 6 * 3_600_000;
+/** A station visit within this of a journey's start or end names that end */
+const STATION_VISIT_MS = 3_600_000;
+const STATION_TYPES = new Set(["train_station", "transit_station"]);
+
+export interface TrainJourney {
+	legs: Journey[];
+	kilometres: number;
+}
+
+/**
+ * Train journeys as they were taken. Google tracks a long train as separate
+ * legs between stops, and sometimes mistakes a leg for a car or a ferry, so
+ * legs that follow each other within a few hours join up: train legs, what's
+ * between them, and after the last train any legs that carry on to a station.
+ * Legs impossibly fast for what Google took them to be are glitches, left out.
+ */
+export function trainJourneys(history: History): TrainJourney[] {
+	const placesById = new Map(history.places.map((place) => [place.id, place]));
+	const stationVisits = history.visits.filter((visit) =>
+		placesById.get(visit.placeId)?.types.some((type) => STATION_TYPES.has(type)),
+	);
+	const reachesStation = (leg: Journey) =>
+		stationVisits.some((visit) => visit.startMs >= leg.endMs - 60_000 && visit.startMs - leg.endMs <= STATION_VISIT_MS);
+
+	const trips: TrainJourney[] = [];
+	let legs: Journey[] = [];
+	let pending: Journey[] = [];
+
+	const finish = () => {
+		// After the last train, keep the legs up to the last one that reaches a station
+		const toStation = pending.findLastIndex(reachesStation);
+		const journey = [...legs, ...pending.slice(0, toStation + 1)];
+		if (legs.length > 0) trips.push({ legs: journey, kilometres: sum(journey.map((leg) => leg.kilometres)) });
+		legs = [];
+		pending = [];
+	};
+
+	for (const journey of [...history.journeys].sort((a, b) => a.startMs - b.startMs)) {
+		if (journey.implausible) continue;
+		const last = pending.at(-1) ?? legs.at(-1);
+		const continues = last !== undefined && journey.startMs - last.endMs <= BETWEEN_LEGS_MS;
+		if (journey.mode === "train") {
+			if (!continues) finish();
+			legs.push(...pending, journey);
+			pending = [];
+		} else if (continues && journey.mode !== "flight") {
+			pending.push(journey);
+		} else {
+			finish();
+		}
+	}
+	finish();
+	return trips;
+}
+
+/** Train journeys: how many, how far, and the longest, named after the stations at each end */
+function trainsIn(history: History, boundaries: Pick<Boundaries, "cities" | "countries">) {
+	const { station } = placeNamer(history, boundaries);
+	const placesById = new Map(history.places.map((place) => [place.id, place]));
+	// Google's first leg often starts down the line; the station visited just before is where it began
+	const visitNear = (time: number, side: "before" | "after") =>
+		minBy(
+			history.visits.filter((visit) =>
+				side === "before"
+					? visit.endMs <= time + 60_000 && time - visit.endMs <= STATION_VISIT_MS
+					: visit.startMs >= time - 60_000 && visit.startMs - time <= STATION_VISIT_MS,
+			),
+			(visit) => Math.abs((side === "before" ? visit.endMs : visit.startMs) - time),
+		);
+	const endName = (time: number, side: "before" | "after", fallback: Point | undefined) => {
+		const visit = visitNear(time, side);
+		const point = (visit && placesById.get(visit.placeId)) ?? fallback;
+		return point ? station(point) : "";
+	};
+
+	const trips = trainJourneys(history);
+	return {
+		journeys: trips.length,
+		kilometres: Math.round(sum(trips.map(({ kilometres }) => kilometres))),
+		longest: [...trips]
+			.sort((a, b) => b.kilometres - a.kilometres)
+			.slice(0, 5)
+			.map(({ legs, kilometres }) => {
+				const [first, last] = [legs[0], legs[legs.length - 1]];
+				const from = endName(first.startMs, "before", first.start);
+				const to = endName(last.endMs, "after", last.end);
+				// A day out and back is named after how far it went
+				const furthest = first.start && maxBy(legs, (leg) => (leg.end ? kilometresBetween(first.start as Point, leg.end) : 0))?.end;
+				const via = from === to && furthest ? station(furthest) : undefined;
+				return {
+					date: first.date,
+					from,
+					to,
+					...(via && via !== from ? { via } : {}),
+					kilometres: Math.round(kilometres),
+				};
+			}),
+	};
 }
 
 function kindsOf(places: PublicPlace[]) {
@@ -195,18 +318,6 @@ function kindsOf(places: PublicPlace[]) {
 				.map(([type, count]) => ({ label: pluralLabel(type), places: count })),
 		}))
 		.sort((a, b) => b.places - a.places || a.label.localeCompare(b.label));
-}
-
-/** Kinds that aren't anyone's favourite: stations, offices, banks… */
-const NOT_FAVOURITES = new Set<Kind | undefined>(["transport", "work", "services"]);
-
-/** The places visited most often, apart from everyday errands */
-function favouritesOf(places: PublicPlace[]) {
-	return places
-		.filter((place) => !NOT_FAVOURITES.has(kindOf(place.types)))
-		.sort((a, b) => b.visits - a.visits || a.name.localeCompare(b.name))
-		.slice(0, 10)
-		.map((place) => ({ name: place.name, where: whereIs(place), visits: place.visits }));
 }
 
 function furthestOf(places: PublicPlace[]) {
@@ -235,12 +346,28 @@ function yearsOf(
 	}
 	const years = new Map<
 		string,
-		{ visits: number; places: Set<string>; countries: Set<string>; months: number[]; kilometres: number; flights: number }
+		{
+			visits: number;
+			places: Set<string>;
+			countries: Set<string>;
+			months: number[];
+			kilometres: number;
+			flights: number;
+			trains: number;
+		}
 	>();
 	const yearOf = (date: string) => {
 		let year = years.get(date.slice(0, 4));
 		if (!year) {
-			year = { visits: 0, places: new Set(), countries: new Set(), months: Array(12).fill(0), kilometres: 0, flights: 0 };
+			year = {
+				visits: 0,
+				places: new Set(),
+				countries: new Set(),
+				months: Array(12).fill(0),
+				kilometres: 0,
+				flights: 0,
+				trains: 0,
+			};
 			years.set(date.slice(0, 4), year);
 		}
 		return year;
@@ -255,6 +382,7 @@ function yearsOf(
 		if (country) year.countries.add(country.name);
 	}
 	for (const { date, kilometres } of history.journeys) yearOf(date).kilometres += kilometres;
+	for (const { legs } of trainJourneys(history)) yearOf(legs[0].date).trains += 1;
 	for (const { date } of flights) yearOf(date).flights += 1;
 
 	return [...years]
@@ -266,6 +394,7 @@ function yearsOf(
 			new_places: [...totals.places].filter((id) => firstVisitOfPlace.get(id)?.startsWith(year)).length,
 			kilometres: Math.round(totals.kilometres),
 			flights: totals.flights,
+			trains: totals.trains,
 			countries: [...totals.countries].sort(),
 			new_countries: countries.filter(({ first_visit }) => first_visit.startsWith(year)).map(({ name }) => name),
 			months: totals.months,
