@@ -1,12 +1,30 @@
 /** What every map on the site shares: Leaflet, tiles and colours. */
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
+import "../styles/map.css";
 
-// CARTO's basemaps (used by the old site) now return an "API key required"
-// placeholder. OpenStreetMap's own tiles are free with attribution:
-// https://operations.osmfoundation.org/policies/tiles/
-const TILES = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
-const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>';
+const OSM_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>';
+const CARTO_ATTRIBUTION = `${OSM_ATTRIBUTION}, &copy; <a href="https://carto.com/attributions">CARTO</a>`;
+
+/**
+ * CARTO's Voyager basemap (the old site's look) when there's a CARTO Basemaps
+ * key: free for non-commercial use, but without one every tile is an "API key
+ * required" placeholder (https://carto.com/basemaps/apikey). Without a key,
+ * OpenStreetMap's own tiles (https://operations.osmfoundation.org/policies/tiles/),
+ * faded so they don't compete with the route.
+ */
+function basemap(): L.TileLayer {
+	const cartoKey = import.meta.env.PUBLIC_CARTO_BASEMAPS_KEY;
+	if (cartoKey) {
+		const tiles = `https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png?key=${encodeURIComponent(cartoKey)}`;
+		return L.tileLayer(tiles, { maxZoom: 20, attribution: CARTO_ATTRIBUTION });
+	}
+	return L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+		maxZoom: 19,
+		attribution: OSM_ATTRIBUTION,
+		className: "muted-tiles",
+	});
+}
 
 export const ACCENT = "#ff7800";
 
@@ -25,7 +43,7 @@ export function createMap(element: HTMLElement, frame: MapFrame = LONDON, option
 	const map = L.map(element, options);
 	if ("bounds" in frame) map.fitBounds(frame.bounds, frame.fit);
 	else map.setView(frame.centre, frame.zoom);
-	L.tileLayer(TILES, { maxZoom: 19, attribution: ATTRIBUTION }).addTo(map);
+	basemap().addTo(map);
 	return map;
 }
 
