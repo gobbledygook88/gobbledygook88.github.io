@@ -2,11 +2,12 @@
 /**
  * One stop along a trip: position and title, photos, videos and notes.
  * Waypoints with coordinates carry them as data attributes so the route map
- * can mark them when the reader points at one.
+ * can pin them, and enlarge the pin when the reader points at one.
  */
 import { Image } from "emdash/ui";
 import type { WalkWaypointsWaypointBlock } from "../../../emdash-env";
 import { photoSizing } from "../../lib/photo-sizes";
+import { positionOf } from "../../lib/position";
 import LocationIcon from "../../icons/location-dot-solid.svg";
 import UtensilsIcon from "../../icons/utensils-solid.svg";
 
@@ -15,13 +16,12 @@ interface Props {
 }
 
 const { waypoint } = Astro.props;
-const { latitude, longitude, title, icon, text, images, videos } = waypoint;
+const { title, icon, text, images, videos } = waypoint;
 
-// Coordinates are optional: they can be added later in the editor
-const hasPosition = typeof latitude === "number" && typeof longitude === "number";
+const position = positionOf(waypoint);
 const round = (value: number) => Number(value.toFixed(5));
-const position = hasPosition ? `${round(latitude)}, ${round(longitude)}` : undefined;
-const heading = [position, title].filter(Boolean).join(" – ");
+const coordinates = position && `${round(position.latitude)}, ${round(position.longitude)}`;
+const heading = [coordinates, title].filter(Boolean).join(" – ");
 const headingId = `waypoint-${waypoint._key}`;
 const MarkerIcon = icon === "food" ? UtensilsIcon : LocationIcon;
 ---
@@ -29,13 +29,13 @@ const MarkerIcon = icon === "food" ? UtensilsIcon : LocationIcon;
 <section
 	class="waypoint"
 	aria-labelledby={headingId}
-	data-latitude={hasPosition ? latitude : undefined}
-	data-longitude={hasPosition ? longitude : undefined}
-	data-icon={icon ?? "pin"}
-	data-title={title ?? position}
+	data-latitude={position?.latitude}
+	data-longitude={position?.longitude}
+	data-icon={icon}
+	data-title={title ?? coordinates}
 >
 	<h2 id={headingId}>
-		{hasPosition && <MarkerIcon aria-hidden="true" />}
+		{position && <MarkerIcon aria-hidden="true" />}
 		{heading}
 	</h2>
 

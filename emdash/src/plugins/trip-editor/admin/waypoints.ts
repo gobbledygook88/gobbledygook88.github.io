@@ -5,6 +5,7 @@
  */
 import type { MediaItem } from "@emdash-cms/admin";
 import { fileUrl } from "../../../lib/media";
+import type { Position } from "../../../lib/position";
 
 /** The `waypoint` block type version in seed/seed.json */
 const WAYPOINT_BLOCK_VERSION = 1;
@@ -40,22 +41,11 @@ export interface Waypoint {
 	[field: string]: unknown;
 }
 
-export interface Position {
-	latitude: number;
-	longitude: number;
-}
-
 export function waypointsFrom(value: unknown): Waypoint[] {
 	if (!Array.isArray(value)) return [];
 	return value.filter(
 		(item): item is Waypoint => typeof item === "object" && item !== null && item._type === "waypoint",
 	);
-}
-
-export function positionOf(waypoint: Waypoint): Position | undefined {
-	const { latitude, longitude } = waypoint;
-	if (typeof latitude !== "number" || typeof longitude !== "number") return undefined;
-	return { latitude, longitude };
 }
 
 export function photosOf(waypoint: Waypoint): WaypointPhoto[] {

@@ -1,7 +1,8 @@
 /** One waypoint in the editor's list: its title, notes, photos and where it is on the map. */
 import { Button, Input, InputArea } from "@cloudflare/kumo";
 import * as React from "react";
-import { photosOf, positionOf, thumbnailUrl, waypointName, type Waypoint } from "./waypoints";
+import { positionOf } from "../../../lib/position";
+import { photosOf, thumbnailUrl, waypointName, type Waypoint } from "./waypoints";
 
 const MAP_ICONS = [
 	{ value: "pin", label: "Pin" },

@@ -7,6 +7,7 @@
 import type { ContentEntry } from "emdash";
 import type { Walk } from "../../../emdash-env";
 import { fileUrl } from "../../lib/media";
+import { positionOf } from "../../lib/position";
 import SiteLayout from "../../layouts/SiteLayout.astro";
 import PostBody from "../PostBody.astro";
 import HeadlineVideo from "./HeadlineVideo.astro";
@@ -22,9 +23,10 @@ interface Props {
 const { trip, collection } = Astro.props;
 const { data } = trip;
 const routeUrl = fileUrl(data.map_data);
-// Unset fields come back from the database as null
-const hasCentre = typeof data.map_latitude === "number" && typeof data.map_longitude === "number";
-const hasMap = Boolean(routeUrl) || hasCentre;
+const centre = positionOf({ latitude: data.map_latitude, longitude: data.map_longitude });
+// Without a route file or centre, the map is fitted to the waypoints' pins
+const hasPlacedWaypoint = (data.waypoints ?? []).some((waypoint) => positionOf(waypoint));
+const hasMap = Boolean(routeUrl) || Boolean(centre) || hasPlacedWaypoint;
 const video = data.video?.[0];
 ---
 
@@ -41,8 +43,8 @@ const video = data.video?.[0];
 				hasMap && (
 					<RouteMap
 						routeUrl={routeUrl}
-						latitude={data.map_latitude ?? undefined}
-						longitude={data.map_longitude ?? undefined}
+						latitude={centre?.latitude}
+						longitude={centre?.longitude}
 						zoom={data.map_zoom ?? undefined}
 					/>
 				)

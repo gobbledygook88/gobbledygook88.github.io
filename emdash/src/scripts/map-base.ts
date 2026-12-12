@@ -1,8 +1,6 @@
-/** What every map on the site shares: Leaflet, tiles, colours and marker icons. */
+/** What every map on the site shares: Leaflet, tiles and colours. */
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import pinIconUrl from "../icons/location-dot-solid.svg?url";
-import foodIconUrl from "../icons/utensils-solid.svg?url";
 
 // CARTO's basemaps (used by the old site) now return an "API key required"
 // placeholder. OpenStreetMap's own tiles are free with attribution:
@@ -12,22 +10,21 @@ const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">Op
 
 export const ACCENT = "#ff7800";
 
-const markerIcon = (iconUrl: string) => L.icon({ iconUrl, iconSize: [12, 16], iconAnchor: [6, 16] });
-
-export const ICONS: Record<string, L.Icon> = {
-	food: markerIcon(foodIconUrl),
-	pin: markerIcon(pinIconUrl),
-};
-
 export interface MapView {
 	centre: L.LatLngExpression;
 	zoom: number;
 }
 
+/** Where a map first looks: a centre and zoom, or an area to fit in view. */
+export type MapFrame = MapView | { bounds: L.LatLngBounds; fit?: L.FitBoundsOptions };
+
 const LONDON: MapView = { centre: [51.505, -0.09], zoom: 13 };
 
-export function createMap(element: HTMLElement, view: MapView = LONDON, options: L.MapOptions = {}) {
-	const map = L.map(element, options).setView(view.centre, view.zoom);
+/** The frame is set before the tiles are added, so only its tiles are fetched. */
+export function createMap(element: HTMLElement, frame: MapFrame = LONDON, options: L.MapOptions = {}) {
+	const map = L.map(element, options);
+	if ("bounds" in frame) map.fitBounds(frame.bounds, frame.fit);
+	else map.setView(frame.centre, frame.zoom);
 	L.tileLayer(TILES, { maxZoom: 19, attribution: ATTRIBUTION }).addTo(map);
 	return map;
 }

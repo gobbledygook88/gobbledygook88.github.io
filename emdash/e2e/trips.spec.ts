@@ -9,6 +9,15 @@ async function pointAt(target: Locator) {
 	else await target.hover();
 }
 
+async function expectWithin(inner: Locator, outer: Locator) {
+	const innerBox = (await inner.boundingBox())!;
+	const outerBox = (await outer.boundingBox())!;
+	expect(innerBox.x).toBeGreaterThanOrEqual(outerBox.x);
+	expect(innerBox.x + innerBox.width).toBeLessThanOrEqual(outerBox.x + outerBox.width);
+	expect(innerBox.y).toBeGreaterThanOrEqual(outerBox.y);
+	expect(innerBox.y + innerBox.height).toBeLessThanOrEqual(outerBox.y + outerBox.height);
+}
+
 test.describe("Walks and travel indexes", () => {
 	test("lists walks newest first", async ({ page }) => {
 		await page.goto("/walks/");
@@ -25,7 +34,7 @@ test.describe("Walks and travel indexes", () => {
 
 		await expect(page).toHaveTitle("Travel — Biscuit Crumbs");
 		const links = page.getByRole("main").getByRole("link");
-		await expect(links).toHaveText(["Logbook", "Round the world", "New York"]);
+		await expect(links).toHaveText(["Logbook", "Round the world", "New York", "Lisbon"]);
 		await expect(links.first()).toHaveAttribute("href", "/travel/logbook/");
 	});
 });
@@ -72,31 +81,59 @@ test.describe("Trip page", () => {
 		await expect(map).toContainText("OpenStreetMap");
 	});
 
-	test("centres the map on the trip when there's no route file", async ({ page }) => {
+	test("centres the map on the trip when there's no route file, rather than fitting the pins", async ({ page }) => {
 		const { tileRequests } = await stubExternalAssets(page);
 		await page.goto("/travel/new-york/");
 
-		await expect(page.getByRole("region", { name: "Map of the route" })).toBeVisible();
+		const map = page.getByRole("region", { name: "Map of the route" });
+		await expect(map.getByRole("img", { name: "The High Line" })).toBeVisible();
 		// Zoom 11 tile containing 40.7634, -73.9805 (Midtown Manhattan)
 		await expect.poll(() => tileRequests.some((url) => url.includes("/11/603/769"))).toBe(true);
 	});
 
-	test("marks a waypoint on the map when the reader points at it", async ({ page }) => {
+	test("fits the map to the waypoints' pins when there's no route file or centre", async ({ page }) => {
+		await page.goto("/travel/lisbon/");
+		const map = page.getByRole("region", { name: "Map of the route" });
+
+		for (const name of ["Belém Tower", "Pastéis de Belém", "Alfama"]) {
+			const pin = map.getByRole("img", { name });
+			await expect(pin).toBeVisible();
+			await expectWithin(pin, map);
+		}
+		// Only waypoints with coordinates are pinned
+		await expect(map.getByRole("img", { name: "Day trip to Sintra" })).toHaveCount(0);
+		await expect(map.getByRole("img")).toHaveCount(3);
+	});
+
+	test("enlarges a waypoint's pin when the reader points at it", async ({ page }) => {
+		await page.goto("/travel/lisbon/");
+		const map = page.getByRole("region", { name: "Map of the route" });
+		const belem = map.getByRole("img", { name: "Belém Tower" });
+		const alfama = map.getByRole("img", { name: "Alfama" });
+		await expect(alfama).toBeVisible();
+		const widthOf = async (pin: Locator) => (await pin.boundingBox())!.width;
+		const usualWidth = await widthOf(alfama);
+
+		await pointAt(page.getByRole("region", { name: "Alfama" }));
+		await expect.poll(() => widthOf(alfama)).toBeGreaterThan(usualWidth);
+		expect(await widthOf(belem)).toBe(usualWidth);
+
+		await pointAt(page.getByRole("region", { name: "Belém Tower" }));
+		await expect.poll(() => widthOf(belem)).toBeGreaterThan(usualWidth);
+		expect(await widthOf(alfama)).toBe(usualWidth);
+	});
+
+	test("pins the waypoints along the route", async ({ page }) => {
 		await page.goto("/walks/seven-sisters/");
 		const map = page.getByRole("region", { name: "Map of the route" });
 		await expect(map.locator("path.route-line")).toBeVisible();
 
-		await pointAt(page.getByRole("region", { name: "Birling Gap" }));
 		const viewpoint = map.getByRole("img", { name: "Birling Gap" });
-		await expect(viewpoint).toBeVisible();
-		const pinIcon = await viewpoint.getAttribute("src");
-
-		await pointAt(page.getByRole("region", { name: "Tea room" }));
 		const teaRoom = map.getByRole("img", { name: "Tea room" });
+		await expect(viewpoint).toBeVisible();
 		await expect(teaRoom).toBeVisible();
-		await expect(map.getByRole("img", { name: "Birling Gap" })).toHaveCount(0);
-		// Food stops get their own marker icon
-		await expect(teaRoom).not.toHaveAttribute("src", pinIcon ?? "");
+		// Food stops get their own pin
+		await expect(teaRoom).not.toHaveAttribute("src", (await viewpoint.getAttribute("src")) ?? "");
 	});
 
 	test("shows a waypoint's position, photos, videos and notes", async ({ page }) => {
@@ -143,7 +180,7 @@ test.describe("Trip page", () => {
 		expect(loadedWidth).toBeGreaterThanOrEqual(Math.min(shownWidth, 1280) * 0.75);
 	});
 
-	test("shows waypoints without coordinates, without marking them on the map", async ({ page }) => {
+	test("shows waypoints without coordinates, without pinning them on the map", async ({ page }) => {
 		await page.goto("/walks/seven-sisters/");
 		const map = page.getByRole("region", { name: "Map of the route" });
 		await expect(map.locator("path.route-line")).toBeVisible();
@@ -151,7 +188,8 @@ test.describe("Trip page", () => {
 		const waypoint = page.getByRole("region", { name: "Cuckmere Haven" });
 		await expect(waypoint.getByRole("heading")).toHaveText("Cuckmere Haven");
 		await pointAt(waypoint);
-		await expect(map.locator(".leaflet-marker-icon")).toHaveCount(0);
+		await expect(map.getByRole("img", { name: "Birling Gap" })).toBeVisible();
+		await expect(map.getByRole("img", { name: "Cuckmere Haven" })).toHaveCount(0);
 	});
 
 	test("plays the headline video in place of a map", async ({ page }) => {
