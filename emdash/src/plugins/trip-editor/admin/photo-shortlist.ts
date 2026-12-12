@@ -70,7 +70,7 @@ export function countOf(count: number, noun: string): string {
 	return `${count} ${noun}${count === 1 ? "" : "s"}`;
 }
 
-/** When a photo was taken, as far as its file name (or upload time) tells */
+/** When a photo was taken, in local time, as far as its file name (or upload time) tells */
 export interface TakenAt {
 	/** YYYY-MM-DD */
 	day: string;
@@ -94,8 +94,19 @@ export function takenAtOf(filename: string | undefined, uploadedAt?: string): Ta
 		const [, year, month, day, hour, minute] = match;
 		return { day: `${year}-${month}-${day}`, time: `${hour}:${minute}` };
 	}
-	if (!uploadedAt) return undefined;
-	return { day: uploadedAt.slice(0, 10), time: uploadedAt.slice(11, 16) };
+	return uploadedAt ? localTimeOf(uploadedAt) : undefined;
+}
+
+/** A UTC timestamp ("2026-11-24T16:34:41Z", or SQLite's "2026-11-24 16:34:41") in the browser's time zone */
+function localTimeOf(utcTimestamp: string): TakenAt | undefined {
+	const iso = utcTimestamp.replace(" ", "T");
+	const date = new Date(/(Z|[+-]\d{2}:?\d{2})$/i.test(iso) ? iso : `${iso}Z`);
+	if (Number.isNaN(date.getTime())) return undefined;
+	const pad = (value: number) => String(value).padStart(2, "0");
+	return {
+		day: `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`,
+		time: `${pad(date.getHours())}:${pad(date.getMinutes())}`,
+	};
 }
 
 function candidateOf(photo: PhotoValue, uploadedAt?: string): Candidate {

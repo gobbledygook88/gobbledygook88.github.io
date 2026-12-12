@@ -7,6 +7,8 @@ import { stubExternalAssets } from "./support/network";
 test.use({ storageState: EDITOR_SESSION });
 
 const PHOTO = "e2e/fixtures/files/scones.jpg";
+/** A photo uploaded to the library outside the walk's folder */
+const LIBRARY_PHOTO = "e2e/fixtures/files/photo.png";
 
 /** A day out photographed on a phone: two photos on the Tuesday, one on the Wednesday */
 const DAY_OUT = [
@@ -162,6 +164,49 @@ test.describe("Picking photos for a walk", () => {
 		await expect(page.getByText("No photos picked yet.")).toBeVisible();
 	});
 
+	test("keeps a photo from elsewhere in the library in view after unpicking it, to pick again", async ({ page }) => {
+		const walkId = await walkWithPhotos(page);
+
+		const editWaypoints = await openWalkSidebar(page, walkId, (on) => on.getByRole("button", { name: "Edit waypoints" }));
+		await editWaypoints.click();
+		const editor = page.getByRole("dialog", { name: "Waypoints" });
+		await editor.getByRole("button", { name: "Add waypoint" }).click();
+		await editor.getByLabel("Title").fill("Beachy Head");
+		await editor.getByRole("button", { name: "Select photos" }).click();
+		await page.getByRole("dialog", { name: "Photos for Beachy Head" }).getByRole("button", { name: "Other photos in the library" }).click();
+		const picker = page.getByRole("dialog", { name: "Select photos" });
+		await picker.locator("input[type=file]").setInputFiles(LIBRARY_PHOTO);
+		await picker.getByRole("button", { name: "Add 1 image" }).click();
+		await editor.getByRole("button", { name: "Done" }).click();
+
+		const photos = await reopenPhotos(page);
+		await photo(photos, "photo").click();
+		await page.getByRole("alertdialog").getByRole("button", { name: "Unpick and remove" }).click();
+		await expect(photo(photos, "photo")).toHaveAttribute("aria-pressed", "false");
+		await expect(photos.getByRole("status")).toHaveText("0 of 4 picked");
+
+		await photo(photos, "photo").click();
+		await expect(photo(photos, "photo")).toHaveAttribute("aria-pressed", "true");
+	});
+
+	test("leaves the entry unchanged when the photos are looked at but none picked", async ({ page }) => {
+		const walkId = await walkWithPhotos(page);
+
+		const photos = await openPhotos(page, walkId);
+		await expect(photo(photos, "IMG_20261124_101500")).toBeVisible();
+		// A change shows only until the draft autosaves, so watch for it from the start
+		const markedChanged = page
+			.getByText("Unsaved changes")
+			.waitFor({ state: "visible", timeout: 3_000 })
+			.then(
+				() => true,
+				() => false,
+			);
+		await photos.getByRole("button", { name: "Done" }).click();
+
+		expect(await markedChanged).toBe(false);
+	});
+
 	test("says where to upload when the walk's folder has no photos", async ({ page }) => {
 		const walkId = await createDraftWalk(page);
 
@@ -179,5 +224,40 @@ test.describe("Picking photos for a walk", () => {
 
 		await page.reload();
 		await expect(page.getByText("1 photo set aside. Pick photos in the Photos panel.")).toBeVisible({ timeout: 15_000 });
+	});
+});
+
+/**
+ * A time zone where today's date isn't the date in UTC right now, so a photo
+ * dated by its upload time shows on a different day in each
+ */
+function zoneOnAnotherDay() {
+	return new Date().getUTCHours() >= 10 ? "Pacific/Kiritimati" : "Pacific/Pago_Pago";
+}
+
+/** "Tue 24 Nov 2026" in a time zone */
+function dayLabelIn(timeZone: string, date: Date) {
+	const parts = new Intl.DateTimeFormat("en-GB", { timeZone, weekday: "short", day: "numeric", month: "short", year: "numeric" })
+		.formatToParts(date)
+		.reduce<Record<string, string>>((found, part) => ({ ...found, [part.type]: part.value }), {});
+	return `${parts.weekday} ${parts.day} ${parts.month} ${parts.year}`;
+}
+
+test.describe("Picking photos that don't have a phone's file name", () => {
+	const timezoneId = zoneOnAnotherDay();
+	test.use({ timezoneId });
+
+	test.beforeEach(async ({ page }) => {
+		await stubExternalAssets(page);
+	});
+
+	test("dates them by when they were uploaded, in the local time zone like the phone's photos", async ({ page }) => {
+		const walkId = await createDraftWalk(page);
+		const uploaded = new Date();
+		await uploadToWalkFolder(page, ownWalkSlug(), [{ from: PHOTO, name: "harbour.jpg" }]);
+
+		const photos = await openPhotos(page, walkId);
+		const day = photos.getByRole("region", { name: new RegExp(dayLabelIn(timezoneId, uploaded)) });
+		await expect(photo(day, "harbour")).toBeVisible();
 	});
 });

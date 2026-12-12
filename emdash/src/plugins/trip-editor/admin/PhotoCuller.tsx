@@ -34,6 +34,9 @@ interface PhotoCullerProps {
 
 export function PhotoCuller({ collection, slug, selection, setSelection, onDone }: PhotoCullerProps) {
 	const folder = useFolderPhotos(collection, slug);
+	// Photos from outside the folder are listed because they were picked when
+	// this opened, so one stays in view (to pick again) after it's unpicked
+	const [pickedOnOpening] = React.useState(() => pickedPhotos(selection.shortlist, selection.waypoints));
 	const [filter, setFilter] = React.useState<Filter>("all");
 	/** The photos the filter showed when chosen; undefined shows them all */
 	const [shownIds, setShownIds] = React.useState<Set<string>>();
@@ -49,7 +52,7 @@ export function PhotoCuller({ collection, slug, selection, setSelection, onDone 
 		return names ? `In ${names.join(", ")}` : undefined;
 	};
 
-	const allCandidates = folder.status === "ready" ? candidatesFrom(folder.photos, picked) : [];
+	const allCandidates = folder.status === "ready" ? candidatesFrom(folder.photos, pickedOnOpening) : [];
 	const shown = shownIds ? allCandidates.filter((candidate) => shownIds.has(candidate.photo.id)) : allCandidates;
 
 	// The filter applies when it's chosen, not on each tap, so a photo doesn't

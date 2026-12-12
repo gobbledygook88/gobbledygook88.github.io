@@ -20,6 +20,7 @@ import "./trip-editor.css";
 export function PhotosPanel({ collection, editorDraft }: ContentEditorPanelContext) {
 	const draft = useDraftSnapshot(editorDraft);
 	const [editing, setEditing] = React.useState<PhotoSelection>();
+	const [opened, setOpened] = React.useState<PhotoSelection>();
 	const [slug, setSlug] = React.useState<unknown>();
 	const [problem, setProblem] = React.useState<string>();
 
@@ -29,22 +30,21 @@ export function PhotosPanel({ collection, editorDraft }: ContentEditorPanelConte
 		const { fields } = editorDraft.get();
 		setProblem(undefined);
 		setSlug(fields.slug);
-		setEditing({ shortlist: shortlistFrom(fields[SHORTLIST_FIELD]), waypoints: waypointsFrom(fields.waypoints) });
+		const selection = { shortlist: shortlistFrom(fields[SHORTLIST_FIELD]), waypoints: waypointsFrom(fields.waypoints) };
+		setOpened(selection);
+		setEditing(selection);
 	};
 
 	const putIntoForm = () => {
-		if (!editing) return;
+		if (!editing || !opened) return;
+		const changes = changedFields(opened, editing);
+		setEditing(undefined);
+		// Writing unchanged values would still mark the entry changed
+		if (changes.length === 0) return;
 		// Read the latest revision: the form can't change while the photos cover it
 		const { revision } = editorDraft.get();
-		const result = editorDraft.patch(
-			[
-				{ op: "set", field: SHORTLIST_FIELD, value: editing.shortlist },
-				{ op: "set", field: "waypoints", value: editing.waypoints },
-			],
-			{ expectedRevision: revision },
-		);
+		const result = editorDraft.patch(changes, { expectedRevision: revision });
 		if (!result.ok) setProblem("The picked photos couldn't be added to the form. Open the photos and try again.");
-		setEditing(undefined);
 	};
 
 	return (
@@ -75,4 +75,12 @@ export function PhotosPanel({ collection, editorDraft }: ContentEditorPanelConte
 			</Dialog.Root>
 		</div>
 	);
+}
+
+function changedFields(opened: PhotoSelection, edited: PhotoSelection) {
+	const changed = (before: unknown, after: unknown) => JSON.stringify(before) !== JSON.stringify(after);
+	return [
+		...(changed(opened.shortlist, edited.shortlist) ? [{ op: "set" as const, field: SHORTLIST_FIELD, value: edited.shortlist }] : []),
+		...(changed(opened.waypoints, edited.waypoints) ? [{ op: "set" as const, field: "waypoints", value: edited.waypoints }] : []),
+	];
 }
