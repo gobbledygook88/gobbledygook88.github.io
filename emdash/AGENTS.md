@@ -142,8 +142,9 @@ blocks editor still works alongside it.
 A **Photos** panel is for picking a post's photos before writing it. **Pick photos** opens the entry's
 media folder (`walk-<slug>`, `travel-<slug>`; `admin/media-folder.ts`) full screen, grouped by day in the
 order taken (from the phone's file name, `IMG_20261124_163441.jpg`, else the upload time). Tap a photo to
-pick it; the corner button shows it at the site's largest size (1280 px) to check it's sharp, with arrow
-keys, swipes and P to pick. Filters: all, picked, not picked, picked but not in a waypoint. Picked means in
+pick it; the corner button shows the original (not resized: it shows blur a resized copy can soften, and
+uses none of the monthly resizing allowance) to check it's sharp, with arrow keys, swipes and P to pick.
+Only the 240 px thumbnails are resized, the same ones the waypoint editor uses. Filters: all, picked, not picked, picked but not in a waypoint. Picked means in
 the `photo_shortlist` field (photos stored the way an image field stores them) **or** in a waypoint, worked
 out each time (`admin/photo-shortlist.ts`), so the two fields never need keeping in step: adding a photo to
 a waypoint picks it, and unpicking a photo a waypoint uses asks, then takes it out of the waypoint too.

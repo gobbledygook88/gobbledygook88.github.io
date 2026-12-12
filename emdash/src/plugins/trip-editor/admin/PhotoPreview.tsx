@@ -1,12 +1,12 @@
 /**
- * One photo shown as large as the site shows it, to check it's sharp before
- * picking it. Arrow keys or a swipe move through the photos in view; P picks.
+ * One photo shown large, the original rather than a resized copy, to check
+ * it's sharp before picking it. Arrow keys or a swipe move through the photos in view; P picks.
  */
 import { Button, Dialog } from "@cloudflare/kumo";
 import * as React from "react";
 import { FULL_SCREEN } from "./full-screen";
 import type { Candidate } from "./photo-shortlist";
-import { previewUrl } from "./waypoints";
+import { originalUrl } from "./waypoints";
 
 const SWIPE_DISTANCE = 50;
 
@@ -57,7 +57,7 @@ export function PhotoPreview({ candidates, index, onIndexChange, isPicked, noteF
 							{candidate.takenAt && <span>, {candidate.takenAt.time}</span>}
 						</Dialog.Title>
 						<div className="trip-photos-preview-image" {...swipe}>
-							<img src={previewUrl(candidate.photo)} alt={candidate.name} draggable={false} />
+							<img src={originalUrl(candidate.photo)} alt={candidate.name} draggable={false} />
 						</div>
 						<PreviewControls
 							picked={isPicked(candidate.photo.id)}

@@ -127,24 +127,25 @@ export function photoValueOf(item: MediaItem): PhotoValue {
 }
 
 const THUMBNAIL_WIDTH = 240;
-/** The widest the site shows a photo (src/lib/photo-sizes.ts), so blur shows as it would on the page */
-const PREVIEW_WIDTH = 1280;
 
 /**
- * A version of a photo resized by Cloudflare like the site's photos, so a
- * phone doesn't download every full-size original. Never wider than the original.
+ * A small version of a photo for the editor, resized by Cloudflare like the
+ * site's photos, so a phone doesn't download every full-size original.
  */
-function resizedUrl(photo: PhotoValue, width: number): string | undefined {
+export function thumbnailUrl(photo: PhotoValue): string | undefined {
 	const original = fileUrl(photo);
 	if (!original || !photo.width || !photo.height || !original.startsWith("/")) return original;
-	const resizedWidth = Math.min(width, photo.width);
-	const height = Math.round((resizedWidth * photo.height) / photo.width);
+	const height = Math.round((THUMBNAIL_WIDTH * photo.height) / photo.width);
 	const href = encodeURIComponent(new URL(original, window.location.origin).href);
-	return `/_image?href=${href}&w=${resizedWidth}&h=${height}&f=webp&q=75&fit=cover&position=center`;
+	return `/_image?href=${href}&w=${THUMBNAIL_WIDTH}&h=${height}&f=webp&q=75&fit=cover&position=center`;
 }
 
-export const thumbnailUrl = (photo: PhotoValue) => resizedUrl(photo, THUMBNAIL_WIDTH);
-export const previewUrl = (photo: PhotoValue) => resizedUrl(photo, PREVIEW_WIDTH);
+/**
+ * The photo itself, for looking at one large. Not resized: one photo at a time
+ * is a fine download, it shows blur a resized copy can soften, and it doesn't
+ * use up Cloudflare's monthly allowance of resized versions.
+ */
+export const originalUrl = (photo: PhotoValue) => fileUrl(photo);
 
 /** What a waypoint is called in the editor: its title, or its place in the list */
 export function waypointName(waypoint: Waypoint, index: number): string {
