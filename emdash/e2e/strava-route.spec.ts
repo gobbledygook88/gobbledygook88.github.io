@@ -42,10 +42,10 @@ test.describe("Route from Strava", () => {
 		await expect(chooser).toBeHidden();
 
 		// Empty fields are filled in; ones already written are left alone
-		await expect(page.getByLabel("Distance")).toHaveValue("11.2km");
-		await expect(page.getByLabel("Duration")).toHaveValue("3 hours");
-		await expect(page.getByLabel("Route link URL")).toHaveValue("https://www.strava.com/activities/1001");
-		await expect(page.getByLabel("Route link text")).toHaveValue("Strava");
+		await expect(page.getByRole("textbox", { name: "Distance" })).toHaveValue("11.2km");
+		await expect(page.getByRole("textbox", { name: "Duration" })).toHaveValue("3 hours");
+		await expect(page.getByRole("textbox", { name: "Route link URL" })).toHaveValue("https://www.strava.com/activities/1001");
+		await expect(page.getByRole("textbox", { name: "Route link text" })).toHaveValue("Strava");
 
 		// The route is the walk's route file: the waypoint editor's map draws it
 		await page.getByRole("button", { name: "Edit waypoints" }).click();
@@ -56,7 +56,7 @@ test.describe("Route from Strava", () => {
 		await page.getByRole("button", { name: /^Save/ }).first().click();
 		await expect(page.getByText("Saved").first()).toBeVisible();
 		await page.reload();
-		await expect(page.getByLabel("Distance")).toHaveValue("11.2km");
+		await expect(page.getByRole("textbox", { name: "Distance" })).toHaveValue("11.2km");
 	});
 
 	test("lists the walks and hikes recorded on a chosen date", async ({ page }) => {
