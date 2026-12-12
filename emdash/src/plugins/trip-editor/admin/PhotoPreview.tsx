@@ -4,9 +4,9 @@
  */
 import { Button, Dialog } from "@cloudflare/kumo";
 import * as React from "react";
-import { FULL_SCREEN } from "./full-screen";
-import type { Candidate } from "./photo-shortlist";
-import { originalUrl } from "./waypoints";
+import { fileUrl } from "../../../lib/media";
+import { FullScreenDialog } from "./FullScreenDialog";
+import type { Candidate } from "./photo-candidates";
 
 const SWIPE_DISTANCE = 50;
 
@@ -48,31 +48,32 @@ export function PhotoPreview({ candidates, index, onIndexChange, isPicked, noteF
 	};
 
 	return (
-		<Dialog.Root open={candidate !== undefined} onOpenChange={(open) => !open && onIndexChange(undefined)}>
-			<Dialog size="xl" className="trip-photos-preview" style={FULL_SCREEN}>
-				{candidate && (
-					<div className="trip-photos-preview-body" onKeyDown={keys}>
-						<Dialog.Title className="trip-photos-preview-title">
-							{candidate.name}
-							{candidate.takenAt && <span>, {candidate.takenAt.time}</span>}
-						</Dialog.Title>
-						<div className="trip-photos-preview-image" {...swipe}>
-							<img src={originalUrl(candidate.photo)} alt={candidate.name} draggable={false} />
-						</div>
-						<PreviewControls
-							picked={isPicked(candidate.photo.id)}
-							note={noteFor(candidate.photo.id)}
-							hasPrevious={hasPrevious}
-							hasNext={hasNext}
-							onPrevious={showPrevious}
-							onNext={showNext}
-							onToggle={() => onToggle(candidate)}
-							onClose={() => onIndexChange(undefined)}
-						/>
+		<FullScreenDialog open={candidate !== undefined} onClose={() => onIndexChange(undefined)} className="trip-photos-preview">
+			{candidate && (
+				<div className="trip-photos-preview-body" onKeyDown={keys}>
+					<Dialog.Title className="trip-photos-preview-title">
+						{candidate.name}
+						{candidate.takenAt && <span>, {candidate.takenAt.time}</span>}
+					</Dialog.Title>
+					<div className="trip-photos-preview-image" {...swipe}>
+						{/* The original, not resized: one photo at a time is a fine download, it shows
+						blur a resized copy can soften, and it uses none of Cloudflare's monthly
+						allowance of resized versions */}
+						<img src={fileUrl(candidate.photo)} alt={candidate.name} draggable={false} />
 					</div>
-				)}
-			</Dialog>
-		</Dialog.Root>
+					<PreviewControls
+						picked={isPicked(candidate.photo.id)}
+						note={noteFor(candidate.photo.id)}
+						hasPrevious={hasPrevious}
+						hasNext={hasNext}
+						onPrevious={showPrevious}
+						onNext={showNext}
+						onToggle={() => onToggle(candidate)}
+						onClose={() => onIndexChange(undefined)}
+					/>
+				</div>
+			)}
+		</FullScreenDialog>
 	);
 }
 

@@ -15,7 +15,6 @@ import {
 	removePhoto,
 	removeWaypoint,
 	updateWaypoint,
-	waypointName,
 	type Position,
 	type Waypoint,
 } from "./waypoints";
@@ -40,9 +39,6 @@ export function WaypointEditor({ waypoints, setWaypoints, routeUrl, photoSource,
 		},
 		[setWaypoints],
 	);
-
-	const choosingIndex = waypoints.findIndex((waypoint) => waypoint._key === choosingPhotosFor);
-	const choosingWaypoint = waypoints[choosingIndex];
 
 	const addWaypoint = () => {
 		const waypoint = newWaypoint();
@@ -90,8 +86,7 @@ export function WaypointEditor({ waypoints, setWaypoints, routeUrl, photoSource,
 			</div>
 
 			<WaypointPhotoChooser
-				waypoint={choosingWaypoint}
-				waypointName={choosingWaypoint ? waypointName(choosingWaypoint, choosingIndex) : ""}
+				waypointKey={choosingPhotosFor}
 				waypoints={waypoints}
 				source={photoSource}
 				onAdd={(photos) => {

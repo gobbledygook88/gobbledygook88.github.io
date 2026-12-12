@@ -2,7 +2,8 @@
  * Where the `photo_shortlist` field sits in the form: how many photos are set
  * aside, in place of the raw JSON. They're picked in the Photos panel.
  */
-import { countOf, shortlistFrom } from "./photo-shortlist";
+import { shortlistFrom } from "./photo-shortlist";
+import { countOf } from "./text";
 
 interface FieldWidgetProps {
 	value: unknown;

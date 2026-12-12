@@ -2,8 +2,8 @@
  * Photos as large tiles, grouped by the day they were taken. Tapping a tile
  * toggles it (picked, or chosen for a waypoint); the corner button shows it large.
  */
-import * as React from "react";
-import { byDay, countOf, type Candidate } from "./photo-shortlist";
+import { byDay, type Candidate } from "./photo-candidates";
+import { countOf } from "./text";
 import { thumbnailUrl } from "./waypoints";
 
 interface PhotoGridProps {
@@ -73,34 +73,5 @@ function PhotoTile({
 				</button>
 			)}
 		</li>
-	);
-}
-
-interface ChoiceProps<Value extends string> {
-	label: string;
-	options: readonly { value: Value; label: string }[];
-	value: Value;
-	onChange: (value: Value) => void;
-}
-
-/** A row of radio buttons styled as a segmented control */
-export function Choice<Value extends string>({ label, options, value, onChange }: ChoiceProps<Value>) {
-	const name = React.useId();
-	return (
-		<fieldset className="trip-photos-choice">
-			<legend>{label}</legend>
-			{options.map((option) => (
-				<label key={option.value}>
-					<input
-						type="radio"
-						name={name}
-						value={option.value}
-						checked={option.value === value}
-						onChange={() => onChange(option.value)}
-					/>
-					<span>{option.label}</span>
-				</label>
-			))}
-		</fieldset>
 	);
 }

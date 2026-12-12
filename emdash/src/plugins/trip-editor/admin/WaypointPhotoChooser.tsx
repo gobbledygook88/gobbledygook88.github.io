@@ -4,13 +4,17 @@
  * through EmDash's own media picker (which can also upload).
  */
 import { MediaPickerModal, type MediaItem } from "@emdash-cms/admin";
-import { Button, Dialog } from "@cloudflare/kumo";
+import { Button } from "@cloudflare/kumo";
 import * as React from "react";
-import { FULL_SCREEN } from "./full-screen";
-import { Choice, PhotoGrid } from "./PhotoGrid";
-import { candidatesFrom, countOf, pickedPhotos, waypointsUsing, type Candidate } from "./photo-shortlist";
+import { Choice } from "./Choice";
+import { FolderState } from "./FolderState";
+import { FullScreenDialog } from "./FullScreenDialog";
+import { PhotoGrid } from "./PhotoGrid";
+import { candidatesFrom, type Candidate } from "./photo-candidates";
+import { pickingsOf } from "./photo-shortlist";
+import { countOf } from "./text";
 import { useFolderPhotos } from "./use-folder-photos";
-import { photosOf, photoValueOf, type PhotoValue, type Waypoint } from "./waypoints";
+import { photosOf, photoValueOf, waypointName, type PhotoValue, type Waypoint } from "./waypoints";
 
 const VIEWS = [
 	{ value: "picked", label: "Picked" },
@@ -18,47 +22,51 @@ const VIEWS = [
 ] as const;
 type View = (typeof VIEWS)[number]["value"];
 
+/** Where the post's photos are: its media folder, and those picked for it */
 export interface PhotoSource {
-	collection: string;
-	slug: unknown;
+	folderName: string | undefined;
 	shortlist: PhotoValue[];
 }
 
 interface WaypointPhotoChooserProps {
-	/** The waypoint being chosen for, or undefined while closed */
-	waypoint: Waypoint | undefined;
-	waypointName: string;
+	/** The key of the waypoint being chosen for, or undefined while closed */
+	waypointKey: string | undefined;
 	waypoints: Waypoint[];
 	source: PhotoSource;
 	onAdd: (photos: PhotoValue[]) => void;
 	onClose: () => void;
 }
 
-export function WaypointPhotoChooser(props: WaypointPhotoChooserProps) {
-	const open = props.waypoint !== undefined;
+export function WaypointPhotoChooser({ waypointKey, waypoints, ...props }: WaypointPhotoChooserProps) {
+	const index = waypoints.findIndex((waypoint) => waypoint._key === waypointKey);
+	const waypoint = waypoints[index];
 	return (
-		<Dialog.Root open={open} onOpenChange={(isOpen) => !isOpen && props.onClose()}>
-			<Dialog size="xl" className="trip-editor-dialog" style={FULL_SCREEN}>
-				<Dialog.Title>Photos for {props.waypointName}</Dialog.Title>
-				{props.waypoint && <ChooserContent {...props} waypoint={props.waypoint} />}
-			</Dialog>
-		</Dialog.Root>
+		<FullScreenDialog
+			open={waypoint !== undefined}
+			onClose={props.onClose}
+			title={waypoint && `Photos for ${waypointName(waypoint, index)}`}
+		>
+			{waypoint && <ChooserContent {...props} waypoint={waypoint} waypoints={waypoints} />}
+		</FullScreenDialog>
 	);
 }
 
-function ChooserContent({ waypoint, waypoints, source, onAdd, onClose }: WaypointPhotoChooserProps & { waypoint: Waypoint }) {
-	const folder = useFolderPhotos(source.collection, source.slug);
+interface ChooserContentProps extends Omit<WaypointPhotoChooserProps, "waypointKey"> {
+	waypoint: Waypoint;
+}
+
+function ChooserContent({ waypoint, waypoints, source, onAdd, onClose }: ChooserContentProps) {
+	const folder = useFolderPhotos(source.folderName);
 	const [view, setView] = React.useState<View>("picked");
 	const [chosen, setChosen] = React.useState<Candidate[]>([]);
 	const [choosingFromLibrary, setChoosingFromLibrary] = React.useState(false);
 
-	const picked = pickedPhotos(source.shortlist, waypoints);
-	const pickedIds = new Set(picked.map((photo) => photo.id));
-	const usage = waypointsUsing(waypoints);
+	const pickings = pickingsOf(source.shortlist, waypoints);
 	const alreadyHere = new Set(photosOf(waypoint).map((photo) => photo.image.id));
+	// The folder dates the picked photos too, by upload time where their names don't tell
 	const folderPhotos = folder.status === "ready" ? folder.photos : [];
-	const candidates = candidatesFrom(view === "folder" ? folderPhotos : [], picked).filter(
-		(candidate) => view === "folder" || pickedIds.has(candidate.photo.id),
+	const candidates = candidatesFrom(folderPhotos, pickings.photos).filter(
+		(candidate) => view === "folder" || pickings.isPicked(candidate.photo.id),
 	);
 
 	const isChosen = (photoId: string) => chosen.some((candidate) => candidate.photo.id === photoId);
@@ -68,10 +76,6 @@ function ChooserContent({ waypoint, waypoints, source, onAdd, onClose }: Waypoin
 				? current.filter((other) => other.photo.id !== candidate.photo.id)
 				: [...current, candidate],
 		);
-	const noteFor = (photoId: string) => {
-		const names = usage.get(photoId);
-		return names ? `In ${names.join(", ")}` : undefined;
-	};
 
 	return (
 		<div className="trip-photos">
@@ -83,15 +87,11 @@ function ChooserContent({ waypoint, waypoints, source, onAdd, onClose }: Waypoin
 				{view === "picked" && candidates.length === 0 && (
 					<p>No photos picked yet. Pick them with the Photos panel, or show all the photos in the folder.</p>
 				)}
-				{view === "folder" && folder.status === "loading" && <p>Loading photos…</p>}
-				{view === "folder" && folder.status === "failed" && <p role="alert">The photos couldn't be loaded.</p>}
-				{view === "folder" && folder.status === "ready" && folderPhotos.length === 0 && (
-					<p>No photos in the media folder {folder.folderName} yet.</p>
-				)}
+				{view === "folder" && <FolderState folder={folder} folderName={source.folderName} />}
 				<PhotoGrid
 					candidates={candidates}
 					isOn={isChosen}
-					noteFor={noteFor}
+					noteFor={pickings.noteFor}
 					isDisabled={(photoId) => alreadyHere.has(photoId)}
 					onToggle={toggle}
 				/>

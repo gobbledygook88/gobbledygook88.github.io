@@ -260,4 +260,22 @@ test.describe("Picking photos that don't have a phone's file name", () => {
 		const day = photos.getByRole("region", { name: new RegExp(dayLabelIn(timezoneId, uploaded)) });
 		await expect(photo(day, "harbour")).toBeVisible();
 	});
+
+	test("dates them by when they were uploaded when choosing picked photos for a waypoint too", async ({ page }) => {
+		const walkId = await createDraftWalk(page);
+		const uploaded = new Date();
+		await uploadToWalkFolder(page, ownWalkSlug(), [{ from: PHOTO, name: "harbour.jpg" }]);
+		const photos = await openPhotos(page, walkId);
+		await photo(photos, "harbour").click();
+		await photos.getByRole("button", { name: "Done" }).click();
+
+		await page.getByRole("button", { name: "Edit waypoints" }).click();
+		const editor = page.getByRole("dialog", { name: "Waypoints" });
+		await editor.getByRole("button", { name: "Add waypoint" }).click();
+		await editor.getByRole("button", { name: "Select photos" }).click();
+
+		const chooser = page.getByRole("dialog", { name: "Photos for Waypoint 1" });
+		const day = chooser.getByRole("region", { name: new RegExp(dayLabelIn(timezoneId, uploaded)) });
+		await expect(photo(day, "harbour")).toBeVisible();
+	});
 });

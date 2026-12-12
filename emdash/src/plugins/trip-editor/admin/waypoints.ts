@@ -140,13 +140,6 @@ export function thumbnailUrl(photo: PhotoValue): string | undefined {
 	return `/_image?href=${href}&w=${THUMBNAIL_WIDTH}&h=${height}&f=webp&q=75&fit=cover&position=center`;
 }
 
-/**
- * The photo itself, for looking at one large. Not resized: one photo at a time
- * is a fine download, it shows blur a resized copy can soften, and it doesn't
- * use up Cloudflare's monthly allowance of resized versions.
- */
-export const originalUrl = (photo: PhotoValue) => fileUrl(photo);
-
 /** What a waypoint is called in the editor: its title, or its place in the list */
 export function waypointName(waypoint: Waypoint, index: number): string {
 	return waypoint.title || `Waypoint ${index + 1}`;

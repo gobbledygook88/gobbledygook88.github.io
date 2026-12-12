@@ -141,7 +141,7 @@ blocks editor still works alongside it.
 
 A **Photos** panel is for picking a post's photos before writing it. **Pick photos** opens the entry's
 media folder (`walk-<slug>`, `travel-<slug>`; `admin/media-folder.ts`) full screen, grouped by day in the
-order taken (from the phone's file name, `IMG_20261124_163441.jpg`, else the upload time in the browser's time zone). Tap a photo to
+order taken (from the phone's file name, `IMG_20261124_163441.jpg`, else the upload time in the browser's time zone; `admin/photo-candidates.ts`). Tap a photo to
 pick it; the corner button shows the original (not resized: it shows blur a resized copy can soften, and
 uses none of the monthly resizing allowance) to check it's sharp, with arrow keys, swipes and P to pick.
 Only the 240 px thumbnails are resized, the same ones the waypoint editor uses. Filters: all, picked, not picked, picked but not in a waypoint. Picked means in
@@ -152,6 +152,8 @@ The waypoint editor's **Select photos** opens on the picked photos, then the who
 media picker (which can upload) for anything else. The field's own place in the form shows a count (the
 `trip-editor:photo-shortlist` field widget) instead of raw JSON. Panels learn of each other's changes by
 checking the draft's revision every half second (`admin/editor-draft.ts`); EmDash has no change events.
+Both full-screen editors read their fields when opened and put back only the fields that changed
+(`useFieldsEditor` in `admin/editor-draft.ts`): writing an unchanged value would still mark the entry changed.
 
 A **Route** panel adds the route. **Upload a GPX file** (from Strava's or Garmin Connect's export, AllTrails, …)
 is read in the browser (`admin/gpx.ts`): the track becomes the route file and fills `distance` and, from
