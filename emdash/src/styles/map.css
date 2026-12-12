@@ -1,0 +1,4 @@
+/* Plain OpenStreetMap tiles are bright and busy; fade them so routes and markers stand out */
+.leaflet-tile-pane .muted-tiles {
+	filter: saturate(0.25) brightness(1.08) contrast(0.85);
+}

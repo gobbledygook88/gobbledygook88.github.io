@@ -20,6 +20,10 @@ on:
 permissions:
   contents: read
 
+env:
+  # CARTO's Voyager map tiles; without it the maps fall back to OpenStreetMap's
+  PUBLIC_CARTO_BASEMAPS_KEY: ${{ vars.CARTO_BASEMAPS_KEY }}
+
 defaults:
   run:
     # Explicit bash runs steps with -eo pipefail, so piped failures can't be hidden

@@ -27,7 +27,8 @@ export async function stubExternalAssets(page: Page) {
 		route.fulfill({ contentType: "application/geo+json", body: file("seven-sisters.geojson") }),
 	);
 
-	await page.route(/tile\.openstreetmap\.org/, (route) => {
+	// OpenStreetMap, or CARTO when the build has a CARTO Basemaps key
+	await page.route(/tile\.openstreetmap\.org|basemaps\.cartocdn\.com/, (route) => {
 		tileRequests.push(route.request().url());
 		return route.fulfill({ contentType: "image/png", body: file("tile.png") });
 	});
