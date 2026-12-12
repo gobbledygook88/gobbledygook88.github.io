@@ -13,3 +13,9 @@ minimumReleaseAgeExclude:
   - emdash
   - "@emdash-cms/*"
 blockExoticSubdeps: true
+
+# Security fixes upstream hasn't picked up yet. Remove once
+# @cloudflare/vite-plugin/miniflare and svgo ship the patched versions.
+overrides:
+  "ws@>=8.0.0 <8.23.0": ^8.23.0
+  "css-what@<8.1.0": ^8.1.0
