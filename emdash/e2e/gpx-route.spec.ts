@@ -17,7 +17,7 @@ test.describe("Route from a GPX file", () => {
 	test("fills in a walk's route, distance and moving time from an uploaded GPX file", async ({ page }) => {
 		const walkId = await createDraftWalk(page);
 		// Not written yet, so the GPX file fills it in
-		const clearDuration = (on: Page) => on.getByLabel("Duration").fill("");
+		const clearDuration = (on: Page) => on.getByRole("textbox", { name: "Duration" }).fill("");
 		await openWalkSidebar(page, walkId, (on) => on.getByText("Upload a GPX file", { exact: true }), clearDuration);
 
 		await page.getByLabel("Upload a GPX file").setInputFiles(GPX_FILE);
@@ -25,10 +25,10 @@ test.describe("Route from a GPX file", () => {
 			"The route from “Seven Sisters” is in the form. Save to keep it.",
 		);
 
-		await expect(page.getByLabel("Distance")).toHaveValue("13.1km");
+		await expect(page.getByRole("textbox", { name: "Distance" })).toHaveValue("13.1km");
 		// Moving time leaves out the stop
-		await expect(page.getByLabel("Duration")).toHaveValue("3 hours");
-		await expect(page.getByLabel("Route link URL")).toHaveValue("");
+		await expect(page.getByRole("textbox", { name: "Duration" })).toHaveValue("3 hours");
+		await expect(page.getByRole("textbox", { name: "Route link URL" })).toHaveValue("");
 
 		await page.getByRole("button", { name: "Edit waypoints" }).click();
 		const map = page.getByRole("dialog", { name: "Waypoints" }).getByRole("region", { name: "Map of the route" });
@@ -38,7 +38,7 @@ test.describe("Route from a GPX file", () => {
 		await page.getByRole("button", { name: /^Save/ }).first().click();
 		await expect(page.getByText("Saved").first()).toBeVisible();
 		await page.reload();
-		await expect(page.getByLabel("Distance")).toHaveValue("13.1km");
+		await expect(page.getByRole("textbox", { name: "Distance" })).toHaveValue("13.1km");
 	});
 
 	test("explains when a file has no GPS track", async ({ page }) => {
