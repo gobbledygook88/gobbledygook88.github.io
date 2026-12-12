@@ -5,8 +5,9 @@
  */
 import L from "leaflet";
 import * as React from "react";
+import { positionOf, type Position } from "../../../lib/position";
 import { ACCENT, createMap, fetchGeoJson } from "../../../scripts/map-base";
-import { positionOf, type Position, type Waypoint } from "./waypoints";
+import type { Waypoint } from "./waypoints";
 
 interface WaypointMapProps {
 	waypoints: Waypoint[];

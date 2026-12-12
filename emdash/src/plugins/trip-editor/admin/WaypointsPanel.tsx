@@ -8,6 +8,7 @@
 import type { ContentEditorPanelContext } from "@emdash-cms/admin";
 import { Button } from "@cloudflare/kumo";
 import { fileUrl } from "../../../lib/media";
+import { positionOf } from "../../../lib/position";
 import { useDraftSnapshot, useFieldsEditor, type FormFields } from "./editor-draft";
 import { FullScreenDialog } from "./FullScreenDialog";
 import { mediaFolderName } from "./media-folder";
@@ -15,7 +16,7 @@ import { SHORTLIST_FIELD, shortlistFrom } from "./photo-shortlist";
 import { countOf } from "./text";
 import { WaypointEditor } from "./WaypointEditor";
 import type { PhotoSource } from "./WaypointPhotoChooser";
-import { positionOf, waypointsFrom, type Waypoint } from "./waypoints";
+import { waypointsFrom, type Waypoint } from "./waypoints";
 import "./trip-editor.css";
 
 interface RouteFile {

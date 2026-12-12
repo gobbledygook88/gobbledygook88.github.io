@@ -4,6 +4,7 @@
  */
 import { Button } from "@cloudflare/kumo";
 import * as React from "react";
+import type { Position } from "../../../lib/position";
 import { WaypointCard } from "./WaypointCard";
 import { WaypointMap } from "./WaypointMap";
 import { WaypointPhotoChooser, type PhotoSource } from "./WaypointPhotoChooser";
@@ -15,7 +16,6 @@ import {
 	removePhoto,
 	removeWaypoint,
 	updateWaypoint,
-	type Position,
 	type Waypoint,
 } from "./waypoints";
 
