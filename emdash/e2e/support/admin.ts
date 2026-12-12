@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 /** Shared steps for admin tests, which run signed in as the site's admin (see global-setup.ts). */
@@ -13,10 +14,14 @@ export async function walkIdBySlug(page: Page, slug: string) {
 	return idFrom(await response.json()).id;
 }
 
+/** The slug of the test's own draft walk. A retry runs against the same database, so it gets its own. */
+export function ownWalkSlug() {
+	return `test-walk-${test.info().project.name}-${test.info().testId}-${test.info().retry}`;
+}
+
 /** A new draft walk of the test's own, without a route, so tests don't share state. */
 export async function createDraftWalk(page: Page, data: Record<string, unknown> = {}) {
-	// A retry runs against the same database, so it needs a walk of its own too
-	const slug = `test-walk-${test.info().project.name}-${test.info().testId}-${test.info().retry}`;
+	const slug = ownWalkSlug();
 	const response = await page.request.post("/_emdash/api/content/walks", {
 		headers: { "X-EmDash-Request": "1" },
 		data: {
@@ -54,4 +59,32 @@ export async function showSidebar(page: Page, control: (page: Page) => Locator) 
 	if (await showSettings.isVisible()) await showSettings.click();
 	await expect(control(page)).toBeVisible({ timeout: ADMIN_LOAD_TIMEOUT });
 	return control(page);
+}
+
+const API_HEADERS = { "X-EmDash-Request": "1" };
+
+/**
+ * Uploads photos into a walk's media folder (`walk-<slug>`), as `pnpm upload-media`
+ * does, each under the name given, like a phone's `IMG_20261124_163441.jpg`.
+ */
+export async function uploadToWalkFolder(page: Page, slug: string, photos: { from: string; name: string }[]) {
+	const folderResponse = await page.request.post("/_emdash/api/media/folders", {
+		headers: API_HEADERS,
+		data: { name: `walk-${slug}` },
+	});
+	expect(folderResponse.ok(), await folderResponse.text()).toBe(true);
+	const folder = idFrom(await folderResponse.json());
+
+	for (const photo of photos) {
+		const response = await page.request.post("/_emdash/api/media", {
+			headers: API_HEADERS,
+			multipart: {
+				file: { name: photo.name, mimeType: "image/jpeg", buffer: readFileSync(photo.from) },
+				folderId: folder.id,
+				// The same fixture photo goes in under several names
+				deduplicate: "false",
+			},
+		});
+		expect(response.ok(), await response.text()).toBe(true);
+	}
 }

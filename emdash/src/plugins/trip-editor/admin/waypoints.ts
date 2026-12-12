@@ -93,9 +93,10 @@ export function moveWaypoint(waypoints: Waypoint[], key: string, offset: -1 | 1)
 	return reordered;
 }
 
-export function addPhotos(waypoints: Waypoint[], key: string, items: MediaItem[]): Waypoint[] {
+export function addPhotos(waypoints: Waypoint[], key: string, photos: PhotoValue[]): Waypoint[] {
+	const added = photos.map((image) => ({ _key: newKey(), image }));
 	return waypoints.map((waypoint) =>
-		waypoint._key === key ? { ...waypoint, images: [...photosOf(waypoint), ...items.map(photoFromMediaItem)] } : waypoint,
+		waypoint._key === key ? { ...waypoint, images: [...photosOf(waypoint), ...added] } : waypoint,
 	);
 }
 
@@ -108,23 +109,20 @@ export function removePhoto(waypoints: Waypoint[], key: string, photoKey: string
 }
 
 /** The value EmDash's own image field stores for a photo picked from the media library. */
-function photoFromMediaItem(item: MediaItem): WaypointPhoto {
+export function photoValueOf(item: MediaItem): PhotoValue {
 	const isLocal = !item.provider || item.provider === "local";
 	return {
-		_key: newKey(),
-		image: {
-			id: item.id,
-			provider: isLocal ? "local" : item.provider,
-			src: isLocal ? undefined : item.url,
-			alt: item.alt ?? "",
-			width: item.width,
-			height: item.height,
-			filename: item.filename,
-			mimeType: item.mimeType,
-			blurhash: item.blurhash,
-			dominantColor: item.dominantColor,
-			meta: isLocal ? { ...item.meta, storageKey: item.storageKey } : item.meta,
-		},
+		id: item.id,
+		provider: isLocal ? "local" : item.provider,
+		src: isLocal ? undefined : item.url,
+		alt: item.alt ?? "",
+		width: item.width,
+		height: item.height,
+		filename: item.filename,
+		mimeType: item.mimeType,
+		blurhash: item.blurhash,
+		dominantColor: item.dominantColor,
+		meta: isLocal ? { ...item.meta, storageKey: item.storageKey } : item.meta,
 	};
 }
 
@@ -140,4 +138,18 @@ export function thumbnailUrl(photo: PhotoValue): string | undefined {
 	const height = Math.round((THUMBNAIL_WIDTH * photo.height) / photo.width);
 	const href = encodeURIComponent(new URL(original, window.location.origin).href);
 	return `/_image?href=${href}&w=${THUMBNAIL_WIDTH}&h=${height}&f=webp&q=75&fit=cover&position=center`;
+}
+
+/** What a waypoint is called in the editor: its title, or its place in the list */
+export function waypointName(waypoint: Waypoint, index: number): string {
+	return waypoint.title || `Waypoint ${index + 1}`;
+}
+
+/** Takes a photo out of every waypoint that has it */
+export function removePhotoEverywhere(waypoints: Waypoint[], photoId: string): Waypoint[] {
+	return waypoints.map((waypoint) =>
+		photosOf(waypoint).some((photo) => photo.image.id === photoId)
+			? { ...waypoint, images: photosOf(waypoint).filter((photo) => photo.image.id !== photoId) }
+			: waypoint,
+	);
 }

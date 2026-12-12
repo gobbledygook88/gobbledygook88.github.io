@@ -2,11 +2,11 @@
  * The full-screen waypoint editor: the route map above the list of waypoints.
  * The panel that opens it holds the waypoints being edited.
  */
-import { MediaPickerModal, type MediaItem } from "@emdash-cms/admin";
 import { Button } from "@cloudflare/kumo";
 import * as React from "react";
 import { WaypointCard } from "./WaypointCard";
 import { WaypointMap } from "./WaypointMap";
+import { WaypointPhotoChooser, type PhotoSource } from "./WaypointPhotoChooser";
 import {
 	addPhotos,
 	moveWaypoint,
@@ -23,10 +23,12 @@ interface WaypointEditorProps {
 	waypoints: Waypoint[];
 	setWaypoints: React.Dispatch<React.SetStateAction<Waypoint[]>>;
 	routeUrl: string | undefined;
+	/** Where the photo chooser finds the post's photos */
+	photoSource: PhotoSource;
 	onDone: () => void;
 }
 
-export function WaypointEditor({ waypoints, setWaypoints, routeUrl, onDone }: WaypointEditorProps) {
+export function WaypointEditor({ waypoints, setWaypoints, routeUrl, photoSource, onDone }: WaypointEditorProps) {
 	const [selectedKey, setSelectedKey] = React.useState(waypoints[0]?._key);
 	const [choosingPhotosFor, setChoosingPhotosFor] = React.useState<string>();
 
@@ -83,17 +85,15 @@ export function WaypointEditor({ waypoints, setWaypoints, routeUrl, onDone }: Wa
 				</Button>
 			</div>
 
-			<MediaPickerModal
-				open={choosingPhotosFor !== undefined}
-				onOpenChange={(open) => !open && setChoosingPhotosFor(undefined)}
-				multiple
-				onSelect={() => {}}
-				onSelectMany={(items: MediaItem[]) => {
-					if (choosingPhotosFor) setWaypoints((current) => addPhotos(current, choosingPhotosFor, items));
+			<WaypointPhotoChooser
+				waypointKey={choosingPhotosFor}
+				waypoints={waypoints}
+				source={photoSource}
+				onAdd={(photos) => {
+					if (choosingPhotosFor) setWaypoints((current) => addPhotos(current, choosingPhotosFor, photos));
 					setChoosingPhotosFor(undefined);
 				}}
-				mimeTypeFilter="image/"
-				title="Select photos"
+				onClose={() => setChoosingPhotosFor(undefined)}
 			/>
 		</div>
 	);

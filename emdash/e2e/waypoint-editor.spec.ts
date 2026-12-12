@@ -25,6 +25,24 @@ test.describe("Waypoint editor", () => {
 		await stubExternalAssets(page);
 	});
 
+	test("leaves the walk unchanged when the waypoints are looked at but not changed", async ({ page }) => {
+		const walkId = await createDraftWalk(page);
+
+		const editor = await openWaypointEditor(page, walkId);
+		await expect(editor.getByText("No waypoints yet.")).toBeVisible();
+		// A change shows only until the draft autosaves, so watch for it from the start
+		const markedChanged = page
+			.getByText("Unsaved changes")
+			.waitFor({ state: "visible", timeout: 3_000 })
+			.then(
+				() => true,
+				() => false,
+			);
+		await editor.getByRole("button", { name: "Done" }).click();
+
+		expect(await markedChanged).toBe(false);
+	});
+
 	test("places a waypoint by tapping the walk's route map", async ({ page }) => {
 		// Its one waypoint, Cuckmere Haven, isn't on the map yet
 		const walkId = await walkWithRoute(page);
@@ -60,6 +78,8 @@ test.describe("Waypoint editor", () => {
 		await editor.getByLabel("Title").fill("Birling Gap");
 		await editor.getByLabel("Notes").fill("The cliffs drop straight to the beach here.");
 		await editor.getByRole("button", { name: "Select photos" }).click();
+		const chooser = page.getByRole("dialog", { name: "Photos for Birling Gap" });
+		await chooser.getByRole("button", { name: "Other photos in the library" }).click();
 
 		const picker = page.getByRole("dialog", { name: "Select photos" });
 		await picker.locator("input[type=file]").setInputFiles(PHOTOS);

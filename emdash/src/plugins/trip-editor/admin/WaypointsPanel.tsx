@@ -6,10 +6,15 @@
  * puts the edited waypoints back into the form, where they're saved as usual.
  */
 import type { ContentEditorPanelContext } from "@emdash-cms/admin";
-import { Button, Dialog } from "@cloudflare/kumo";
-import * as React from "react";
+import { Button } from "@cloudflare/kumo";
 import { fileUrl } from "../../../lib/media";
+import { useDraftSnapshot, useFieldsEditor, type FormFields } from "./editor-draft";
+import { FullScreenDialog } from "./FullScreenDialog";
+import { mediaFolderName } from "./media-folder";
+import { SHORTLIST_FIELD, shortlistFrom } from "./photo-shortlist";
+import { countOf } from "./text";
 import { WaypointEditor } from "./WaypointEditor";
+import type { PhotoSource } from "./WaypointPhotoChooser";
 import { positionOf, waypointsFrom, type Waypoint } from "./waypoints";
 import "./trip-editor.css";
 
@@ -19,52 +24,29 @@ interface RouteFile {
 	meta?: { storageKey?: unknown };
 }
 
-/** Inline, so it wins over the dialog's own size classes */
-const FULL_SCREEN: React.CSSProperties = {
-	width: "100vw",
-	maxWidth: "100vw",
-	height: "100dvh",
-	maxHeight: "100dvh",
-	borderRadius: 0,
-};
-
 function summarise(waypoints: Waypoint[]): string {
 	if (waypoints.length === 0) return "No waypoints yet.";
 	const placed = waypoints.filter((waypoint) => positionOf(waypoint)).length;
-	const total = waypoints.length === 1 ? "1 waypoint" : `${waypoints.length} waypoints`;
-	return `${total}, ${placed} on the map.`;
+	return `${countOf(waypoints.length, "waypoint")}, ${placed} on the map.`;
 }
 
-export function WaypointsPanel({ editorDraft }: ContentEditorPanelContext) {
-	const [editing, setEditing] = React.useState<Waypoint[]>();
-	const [routeUrl, setRouteUrl] = React.useState<string>();
-	const [problem, setProblem] = React.useState<string>();
+function photoSourceOf(collection: string, fields: FormFields): PhotoSource {
+	return { folderName: mediaFolderName(collection, fields.slug), shortlist: shortlistFrom(fields[SHORTLIST_FIELD]) };
+}
 
-	if (!editorDraft) return <p>This version of EmDash can't open the waypoint editor.</p>;
-	const draft = editorDraft.get();
-	const waypoints = waypointsFrom(draft.fields.waypoints);
+export function WaypointsPanel({ collection, editorDraft }: ContentEditorPanelContext) {
+	const draft = useDraftSnapshot(editorDraft);
+	const { editing, open, close, problem } = useFieldsEditor(editorDraft, {
+		read: (fields) => waypointsFrom(fields.waypoints),
+		toFields: (waypoints) => ({ waypoints }),
+		failure: "The waypoints couldn't be added to the form. Open the editor and try again.",
+	});
 
-	const open = () => {
-		const current = editorDraft.get();
-		setProblem(undefined);
-		setRouteUrl(fileUrl(current.fields.map_data as RouteFile | null));
-		setEditing(waypointsFrom(current.fields.waypoints));
-	};
-
-	const putIntoForm = () => {
-		if (!editing) return;
-		// Read the latest revision: the form can't change while the editor covers it
-		const { revision } = editorDraft.get();
-		const result = editorDraft.patch([{ op: "set", field: "waypoints", value: editing }], {
-			expectedRevision: revision,
-		});
-		if (!result.ok) setProblem("The waypoints couldn't be added to the form. Open the editor and try again.");
-		setEditing(undefined);
-	};
+	if (!draft) return <p>This version of EmDash can't open the waypoint editor.</p>;
 
 	return (
 		<div className="trip-editor-panel">
-			<p>{summarise(waypoints)}</p>
+			<p>{summarise(waypointsFrom(draft.fields.waypoints))}</p>
 			{draft.readOnly ? (
 				<p>The walk can't be edited right now.</p>
 			) : (
@@ -74,19 +56,17 @@ export function WaypointsPanel({ editorDraft }: ContentEditorPanelContext) {
 			)}
 			{problem && <p role="alert">{problem}</p>}
 
-			<Dialog.Root open={editing !== undefined} onOpenChange={(isOpen) => !isOpen && putIntoForm()}>
-				<Dialog size="xl" className="trip-editor-dialog" style={FULL_SCREEN}>
-					<Dialog.Title>Waypoints</Dialog.Title>
-					{editing && (
-						<WaypointEditor
-							waypoints={editing}
-							setWaypoints={setEditing as React.Dispatch<React.SetStateAction<Waypoint[]>>}
-							routeUrl={routeUrl}
-							onDone={putIntoForm}
-						/>
-					)}
-				</Dialog>
-			</Dialog.Root>
+			<FullScreenDialog open={editing !== undefined} onClose={close} title="Waypoints">
+				{editing && (
+					<WaypointEditor
+						waypoints={editing.value}
+						setWaypoints={editing.setValue}
+						routeUrl={fileUrl(editing.fields.map_data as RouteFile | null)}
+						photoSource={photoSourceOf(collection, editing.fields)}
+						onDone={close}
+					/>
+				)}
+			</FullScreenDialog>
 		</div>
 	);
 }
