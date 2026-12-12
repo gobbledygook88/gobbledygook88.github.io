@@ -9,7 +9,11 @@ import type { ContentEditorPanelContext } from "@emdash-cms/admin";
 import { Button, Dialog } from "@cloudflare/kumo";
 import * as React from "react";
 import { fileUrl } from "../../../lib/media";
+import { useDraftSnapshot } from "./editor-draft";
+import { FULL_SCREEN } from "./full-screen";
+import { SHORTLIST_FIELD, shortlistFrom } from "./photo-shortlist";
 import { WaypointEditor } from "./WaypointEditor";
+import type { PhotoSource } from "./WaypointPhotoChooser";
 import { positionOf, waypointsFrom, type Waypoint } from "./waypoints";
 import "./trip-editor.css";
 
@@ -19,15 +23,6 @@ interface RouteFile {
 	meta?: { storageKey?: unknown };
 }
 
-/** Inline, so it wins over the dialog's own size classes */
-const FULL_SCREEN: React.CSSProperties = {
-	width: "100vw",
-	maxWidth: "100vw",
-	height: "100dvh",
-	maxHeight: "100dvh",
-	borderRadius: 0,
-};
-
 function summarise(waypoints: Waypoint[]): string {
 	if (waypoints.length === 0) return "No waypoints yet.";
 	const placed = waypoints.filter((waypoint) => positionOf(waypoint)).length;
@@ -35,20 +30,22 @@ function summarise(waypoints: Waypoint[]): string {
 	return `${total}, ${placed} on the map.`;
 }
 
-export function WaypointsPanel({ editorDraft }: ContentEditorPanelContext) {
+export function WaypointsPanel({ collection, editorDraft }: ContentEditorPanelContext) {
+	const draft = useDraftSnapshot(editorDraft);
 	const [editing, setEditing] = React.useState<Waypoint[]>();
 	const [routeUrl, setRouteUrl] = React.useState<string>();
+	const [photoSource, setPhotoSource] = React.useState<PhotoSource>({ collection, slug: undefined, shortlist: [] });
 	const [problem, setProblem] = React.useState<string>();
 
-	if (!editorDraft) return <p>This version of EmDash can't open the waypoint editor.</p>;
-	const draft = editorDraft.get();
+	if (!editorDraft || !draft) return <p>This version of EmDash can't open the waypoint editor.</p>;
 	const waypoints = waypointsFrom(draft.fields.waypoints);
 
 	const open = () => {
-		const current = editorDraft.get();
+		const { fields } = editorDraft.get();
 		setProblem(undefined);
-		setRouteUrl(fileUrl(current.fields.map_data as RouteFile | null));
-		setEditing(waypointsFrom(current.fields.waypoints));
+		setRouteUrl(fileUrl(fields.map_data as RouteFile | null));
+		setPhotoSource({ collection, slug: fields.slug, shortlist: shortlistFrom(fields[SHORTLIST_FIELD]) });
+		setEditing(waypointsFrom(fields.waypoints));
 	};
 
 	const putIntoForm = () => {
@@ -82,6 +79,7 @@ export function WaypointsPanel({ editorDraft }: ContentEditorPanelContext) {
 							waypoints={editing}
 							setWaypoints={setEditing as React.Dispatch<React.SetStateAction<Waypoint[]>>}
 							routeUrl={routeUrl}
+							photoSource={photoSource}
 							onDone={putIntoForm}
 						/>
 					)}

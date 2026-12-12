@@ -332,6 +332,12 @@
 						],
 						"maxItems": 100
 					}
+				},
+				{
+					"slug": "photo_shortlist",
+					"label": "Photo shortlist",
+					"type": "json",
+					"widget": "trip-editor:photo-shortlist"
 				}
 			]
 		},
@@ -507,6 +513,12 @@
 						],
 						"maxItems": 100
 					}
+				},
+				{
+					"slug": "photo_shortlist",
+					"label": "Photo shortlist",
+					"type": "json",
+					"widget": "trip-editor:photo-shortlist"
 				}
 			]
 		},

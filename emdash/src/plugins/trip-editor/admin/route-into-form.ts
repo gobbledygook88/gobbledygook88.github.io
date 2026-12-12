@@ -6,12 +6,10 @@
  *
  * The route comes from a Strava activity or an uploaded GPX file.
  */
-import { createMediaFolder, fetchCollection, fetchMediaFolders, uploadMedia, type MediaItem } from "@emdash-cms/admin";
+import { fetchCollection, uploadMedia, type MediaItem } from "@emdash-cms/admin";
+import { findOrCreateMediaFolderId, mediaFolderName } from "./media-folder";
 import { activityRoute } from "./strava-api";
 import { activityUrl, distanceText, durationText, routeFileName, type ActivitySummary } from "./strava-activities";
-
-/** Media folders are named per entry: walk-<slug>, travel-<slug> */
-const FOLDER_PREFIX: Record<string, string> = { walks: "walk", travel: "travel" };
 
 export interface EditorDraft {
 	get(): { revision: string; fields: Record<string, unknown> };
@@ -31,11 +29,8 @@ export interface RouteForForm {
 }
 
 async function folderFor(collection: string, slug: unknown): Promise<string | undefined> {
-	const prefix = FOLDER_PREFIX[collection];
-	if (!prefix || typeof slug !== "string" || !slug) return undefined;
-	const name = `${prefix}-${slug}`;
-	const { items } = await fetchMediaFolders({ search: name });
-	return (items.find((folder) => folder.name === name) ?? (await createMediaFolder(name))).id;
+	const name = mediaFolderName(collection, slug);
+	return name ? findOrCreateMediaFolderId(name) : undefined;
 }
 
 /** The route file field's ID, which lets the upload accept GeoJSON */

@@ -292,3 +292,256 @@
 .trip-editor-strava p {
 	margin: 0;
 }
+
+/*
+ * The photo picker (Photos panel) and the waypoint photo chooser: large tiles
+ * by day, three across on a phone. A picked tile gets a tick and a brand border.
+ */
+.trip-photos {
+	display: grid;
+	grid-template-rows: auto minmax(0, 1fr) auto;
+	align-content: start;
+	gap: 0.75rem;
+	flex: 1;
+	min-block-size: 0;
+}
+
+.trip-photos-header,
+.trip-photos-footer {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem 1rem;
+}
+
+.trip-photos-header p {
+	margin: 0;
+	font-weight: 600;
+}
+
+.trip-photos-footer {
+	justify-content: flex-end;
+}
+
+.trip-photos-footer > :first-child {
+	margin-inline-end: auto;
+}
+
+.trip-photos-choice {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25rem;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	font-size: 0.875rem;
+}
+
+.trip-photos-choice legend {
+	position: absolute;
+	inline-size: 1px;
+	block-size: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+}
+
+.trip-photos-choice label {
+	position: relative;
+	cursor: pointer;
+}
+
+.trip-photos-choice input {
+	position: absolute;
+	opacity: 0;
+}
+
+.trip-photos-choice span {
+	display: block;
+	padding: 0.25rem 0.625rem;
+	border: 1px solid var(--color-kumo-line);
+	border-radius: 999px;
+}
+
+.trip-photos-choice input:checked + span {
+	border-color: var(--color-kumo-brand);
+	background: var(--color-kumo-brand);
+	color: white;
+}
+
+.trip-photos-choice input:focus-visible + span {
+	outline: 2px solid var(--color-kumo-focus, var(--color-kumo-brand));
+	outline-offset: 2px;
+}
+
+.trip-photos-scroller {
+	overflow-y: auto;
+	min-block-size: 0;
+	padding-block-end: 2rem;
+}
+
+.trip-photos-days {
+	display: grid;
+	gap: 1.25rem;
+}
+
+.trip-photos-day h3 {
+	position: sticky;
+	inset-block-start: 0;
+	z-index: 1;
+	margin: 0 0 0.5rem;
+	padding-block: 0.25rem;
+	background: var(--color-kumo-base);
+	font-size: 1rem;
+	font-weight: 600;
+}
+
+.trip-photos-day h3 span {
+	font-weight: 400;
+	color: var(--text-color-kumo-subtle, inherit);
+}
+
+.trip-photos-day ul {
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	gap: 0.375rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+@media (min-width: 40rem) {
+	.trip-photos-day ul {
+		grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+		gap: 0.5rem;
+	}
+}
+
+.trip-photos-tile {
+	position: relative;
+}
+
+.trip-photos-tile > button:first-child {
+	display: block;
+	position: relative;
+	inline-size: 100%;
+	padding: 0;
+	border: 3px solid transparent;
+	border-radius: 0.5rem;
+	overflow: hidden;
+	background: var(--color-kumo-recessed, #eee);
+	cursor: pointer;
+}
+
+.trip-photos-tile > button:first-child:disabled {
+	cursor: default;
+	opacity: 0.6;
+}
+
+.trip-photos-tile img {
+	display: block;
+	inline-size: 100%;
+	aspect-ratio: 1;
+	object-fit: cover;
+}
+
+.trip-photos-tile.is-on > button:first-child {
+	border-color: var(--color-kumo-brand);
+}
+
+.trip-photos-tick {
+	position: absolute;
+	inset-block-start: 0.375rem;
+	inset-inline-start: 0.375rem;
+	display: grid;
+	place-items: center;
+	inline-size: 1.5rem;
+	block-size: 1.5rem;
+	border: 2px solid white;
+	border-radius: 50%;
+	background: rgb(0 0 0 / 0.3);
+	color: transparent;
+	font-size: 0.8rem;
+	font-weight: 700;
+}
+
+.trip-photos-tile.is-on .trip-photos-tick {
+	background: var(--color-kumo-brand);
+	color: white;
+}
+
+.trip-photos-caption {
+	position: absolute;
+	inset-inline: 0;
+	inset-block-end: 0;
+	display: grid;
+	padding: 1rem 0.375rem 0.25rem;
+	background: linear-gradient(transparent, rgb(0 0 0 / 0.6));
+	color: white;
+	font-size: 0.75rem;
+	text-align: start;
+}
+
+.trip-photos-note {
+	font-size: 0.75rem;
+	font-weight: 600;
+}
+
+.trip-photos-view {
+	position: absolute;
+	inset-block-start: 0.375rem;
+	inset-inline-end: 0.375rem;
+	inline-size: 2rem;
+	block-size: 2rem;
+	border: 0;
+	border-radius: 0.375rem;
+	background: rgb(0 0 0 / 0.45);
+	color: white;
+	font-size: 1rem;
+	cursor: zoom-in;
+}
+
+/* One photo, large */
+.trip-photos-preview {
+	display: flex;
+	padding: 0.75rem;
+}
+
+.trip-photos-preview-body {
+	display: grid;
+	grid-template-rows: auto minmax(0, 1fr) auto;
+	gap: 0.5rem;
+	flex: 1;
+	min-block-size: 0;
+}
+
+.trip-photos-preview-title span {
+	font-weight: 400;
+}
+
+.trip-photos-preview-image {
+	display: grid;
+	place-items: center;
+	min-block-size: 0;
+	touch-action: pan-y;
+}
+
+.trip-photos-preview-image img {
+	max-inline-size: 100%;
+	max-block-size: 100%;
+	object-fit: contain;
+	user-select: none;
+}
+
+.trip-photos-preview-controls {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: 0.5rem;
+}
+
+.trip-photos-question {
+	display: grid;
+	gap: 0.75rem;
+	padding: 1rem;
+}

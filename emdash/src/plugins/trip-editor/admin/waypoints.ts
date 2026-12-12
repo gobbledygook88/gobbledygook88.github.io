@@ -93,9 +93,10 @@ export function moveWaypoint(waypoints: Waypoint[], key: string, offset: -1 | 1)
 	return reordered;
 }
 
-export function addPhotos(waypoints: Waypoint[], key: string, items: MediaItem[]): Waypoint[] {
+export function addPhotos(waypoints: Waypoint[], key: string, photos: PhotoValue[]): Waypoint[] {
+	const added = photos.map((image) => ({ _key: newKey(), image }));
 	return waypoints.map((waypoint) =>
-		waypoint._key === key ? { ...waypoint, images: [...photosOf(waypoint), ...items.map(photoFromMediaItem)] } : waypoint,
+		waypoint._key === key ? { ...waypoint, images: [...photosOf(waypoint), ...added] } : waypoint,
 	);
 }
 
@@ -108,36 +109,53 @@ export function removePhoto(waypoints: Waypoint[], key: string, photoKey: string
 }
 
 /** The value EmDash's own image field stores for a photo picked from the media library. */
-function photoFromMediaItem(item: MediaItem): WaypointPhoto {
+export function photoValueOf(item: MediaItem): PhotoValue {
 	const isLocal = !item.provider || item.provider === "local";
 	return {
-		_key: newKey(),
-		image: {
-			id: item.id,
-			provider: isLocal ? "local" : item.provider,
-			src: isLocal ? undefined : item.url,
-			alt: item.alt ?? "",
-			width: item.width,
-			height: item.height,
-			filename: item.filename,
-			mimeType: item.mimeType,
-			blurhash: item.blurhash,
-			dominantColor: item.dominantColor,
-			meta: isLocal ? { ...item.meta, storageKey: item.storageKey } : item.meta,
-		},
+		id: item.id,
+		provider: isLocal ? "local" : item.provider,
+		src: isLocal ? undefined : item.url,
+		alt: item.alt ?? "",
+		width: item.width,
+		height: item.height,
+		filename: item.filename,
+		mimeType: item.mimeType,
+		blurhash: item.blurhash,
+		dominantColor: item.dominantColor,
+		meta: isLocal ? { ...item.meta, storageKey: item.storageKey } : item.meta,
 	};
 }
 
 const THUMBNAIL_WIDTH = 240;
+/** The widest the site shows a photo (src/lib/photo-sizes.ts), so blur shows as it would on the page */
+const PREVIEW_WIDTH = 1280;
 
 /**
- * A small version of a photo for the editor, resized by Cloudflare like the
- * site's photos, so a phone doesn't download every full-size original.
+ * A version of a photo resized by Cloudflare like the site's photos, so a
+ * phone doesn't download every full-size original. Never wider than the original.
  */
-export function thumbnailUrl(photo: PhotoValue): string | undefined {
+function resizedUrl(photo: PhotoValue, width: number): string | undefined {
 	const original = fileUrl(photo);
 	if (!original || !photo.width || !photo.height || !original.startsWith("/")) return original;
-	const height = Math.round((THUMBNAIL_WIDTH * photo.height) / photo.width);
+	const resizedWidth = Math.min(width, photo.width);
+	const height = Math.round((resizedWidth * photo.height) / photo.width);
 	const href = encodeURIComponent(new URL(original, window.location.origin).href);
-	return `/_image?href=${href}&w=${THUMBNAIL_WIDTH}&h=${height}&f=webp&q=75&fit=cover&position=center`;
+	return `/_image?href=${href}&w=${resizedWidth}&h=${height}&f=webp&q=75&fit=cover&position=center`;
+}
+
+export const thumbnailUrl = (photo: PhotoValue) => resizedUrl(photo, THUMBNAIL_WIDTH);
+export const previewUrl = (photo: PhotoValue) => resizedUrl(photo, PREVIEW_WIDTH);
+
+/** What a waypoint is called in the editor: its title, or its place in the list */
+export function waypointName(waypoint: Waypoint, index: number): string {
+	return waypoint.title || `Waypoint ${index + 1}`;
+}
+
+/** Takes a photo out of every waypoint that has it */
+export function removePhotoEverywhere(waypoints: Waypoint[], photoId: string): Waypoint[] {
+	return waypoints.map((waypoint) =>
+		photosOf(waypoint).some((photo) => photo.image.id === photoId)
+			? { ...waypoint, images: photosOf(waypoint).filter((photo) => photo.image.id !== photoId) }
+			: waypoint,
+	);
 }

@@ -1,7 +1,7 @@
 /** One waypoint in the editor's list: its title, notes, photos and where it is on the map. */
 import { Button, Input, InputArea } from "@cloudflare/kumo";
 import * as React from "react";
-import { photosOf, positionOf, thumbnailUrl, type Waypoint } from "./waypoints";
+import { photosOf, positionOf, thumbnailUrl, waypointName, type Waypoint } from "./waypoints";
 
 const MAP_ICONS = [
 	{ value: "pin", label: "Pin" },
@@ -26,7 +26,7 @@ interface WaypointCardProps {
 export function WaypointCard(props: WaypointCardProps) {
 	const { waypoint, number, selected, onSelect, onChange } = props;
 	const headingId = `trip-editor-waypoint-${waypoint._key}`;
-	const name = waypoint.title || `Waypoint ${number}`;
+	const name = waypointName(waypoint, number - 1);
 
 	return (
 		<section

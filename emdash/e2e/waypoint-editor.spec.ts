@@ -60,6 +60,8 @@ test.describe("Waypoint editor", () => {
 		await editor.getByLabel("Title").fill("Birling Gap");
 		await editor.getByLabel("Notes").fill("The cliffs drop straight to the beach here.");
 		await editor.getByRole("button", { name: "Select photos" }).click();
+		const chooser = page.getByRole("dialog", { name: "Photos for Birling Gap" });
+		await chooser.getByRole("button", { name: "Other photos in the library" }).click();
 
 		const picker = page.getByRole("dialog", { name: "Select photos" });
 		await picker.locator("input[type=file]").setInputFiles(PHOTOS);
