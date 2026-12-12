@@ -28,6 +28,7 @@ Agent skills are in `.agents/skills/`. Load them when working on specific tasks:
 - **building-emdash-site** -- Querying content, rendering Portable Text, schema design, seed files, site features (menus, widgets, search, SEO, comments, bylines). Start here.
 - **creating-plugins** -- Building EmDash plugins with hooks, storage, admin UI, API routes, and Portable Text block types.
 - **emdash-cli** -- CLI commands for content management, seeding, type generation, and visual editing flow.
+- **drafting-trip-waypoints** -- This site's own: drafting a walk's or trip's waypoints from the photos picked for it (its `photo_shortlist`), through the site's MCP server.
 
 ## Documentation
 
@@ -67,7 +68,7 @@ URLs must match the old site (`/<section>/<slug>/`, as set in each collection's 
 ### Schema
 
 See `seed/seed.json`: `posts` (blog), `walks` and `travel` (identical trip fields plus a `waypoints`
-blocks field of `waypoint` blocks), `pages`; taxonomies `category` and `tag`. The seed only applies to an
+blocks field of `waypoint` blocks and a `photo_shortlist` JSON field the pages never show), `pages`; taxonomies `category` and `tag`. The seed only applies to an
 empty database: after setup, change the live schema through the admin, CLI or API and keep the seed in step.
 
 ### Logbook location history
@@ -138,6 +139,19 @@ entry is saved as usual. EmDash refuses custom widgets on blocks fields, hence a
 needs EmDash ≥ 1.6. The stored `waypoints` value keeps the stock `waypoint` block shape, so the stock
 blocks editor still works alongside it.
 
+A **Photos** panel is for picking a post's photos before writing it. **Pick photos** opens the entry's
+media folder (`walk-<slug>`, `travel-<slug>`; `admin/media-folder.ts`) full screen, grouped by day in the
+order taken (from the phone's file name, `IMG_20261124_163441.jpg`, else the upload time). Tap a photo to
+pick it; the corner button shows it at the site's largest size (1280 px) to check it's sharp, with arrow
+keys, swipes and P to pick. Filters: all, picked, not picked, picked but not in a waypoint. Picked means in
+the `photo_shortlist` field (photos stored the way an image field stores them) **or** in a waypoint, worked
+out each time (`admin/photo-shortlist.ts`), so the two fields never need keeping in step: adding a photo to
+a waypoint picks it, and unpicking a photo a waypoint uses asks, then takes it out of the waypoint too.
+The waypoint editor's **Select photos** opens on the picked photos, then the whole folder, with EmDash's
+media picker (which can upload) for anything else. The field's own place in the form shows a count (the
+`trip-editor:photo-shortlist` field widget) instead of raw JSON. Panels learn of each other's changes by
+checking the draft's revision every half second (`admin/editor-draft.ts`); EmDash has no change events.
+
 A **Route** panel adds the route. **Upload a GPX file** (from Strava's or Garmin Connect's export, AllTrails, …)
 is read in the browser (`admin/gpx.ts`): the track becomes the route file and fills `distance` and, from
 the points' times, moving-time `duration` where they're empty. It also takes the route from Strava, but
@@ -194,10 +208,11 @@ Fixture content lives in `e2e/fixtures/*.json` (seed entries plus a `publishedAt
 a test-only seed, and `e2e/global-setup.ts` completes setup with content and sets publish dates.
 Fixture files (route GeoJSON, photos) use the fake host `https://fixtures.test/`; `e2e/support/network.ts`
 serves them, map tiles and video players from `e2e/fixtures/files/` so tests run offline.
-Admin tests (`e2e/waypoint-editor.spec.ts`) sign in with the session global setup saves after creating the
+Admin tests (`e2e/waypoint-editor.spec.ts`, `e2e/photo-shortlist.spec.ts`) sign in with the session global setup saves after creating the
 admin account through the setup screens with Chrome's virtual passkey authenticator. Tests that change
 content use their own draft walks: created through the content API, or the per-project
 `waypoint-editing-<project>` fixtures where a route file is needed (the API only accepts media-library files).
+`uploadToWalkFolder` (`e2e/support/admin.ts`) fills a test walk's media folder with photos under phone-style names.
 Strava is replaced in tests by `e2e/support/fake-strava.mjs` (a second Playwright web server); `serve.sh`
 points the site at it with `STRAVA_ORIGIN` and test credentials.
 Write the test first (it must fail for the right reason), then implement. Describe behaviour a visitor
