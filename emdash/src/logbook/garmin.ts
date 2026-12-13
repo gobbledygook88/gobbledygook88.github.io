@@ -2,13 +2,14 @@
  * Reads the walks and hikes from a Garmin Connect archive (the folder
  * `pnpm logbook garmin` keeps): its list of every activity recorded on the
  * watch, whether started by hand or detected on the way. They fill in the
- * walking where Google's location history has none.
+ * walking where Google's location history has none. So do the steps walked
+ * each day, for the places visited.
  *
  * Only the activities' ends are read, not their routes (those are in the
  * archive's activity files). Where they started and ended says which
  * countries and regions I was in.
  */
-import { type Coordinates, type Journey, type LocationHistory, isSomewhere } from "./records.ts";
+import { type Coordinates, type DailySteps, type Journey, type LocationHistory, isSomewhere } from "./records.ts";
 
 /** What the archive's activities.json says about each activity (the fields read here) */
 export interface GarminActivity {
@@ -33,9 +34,16 @@ const WALKING_TYPES = new Set(["walking", "hiking", "casual_walking", "speed_wal
 export const isGarminActivityList = (json: unknown): json is GarminActivity[] =>
 	Array.isArray(json) && json.every((activity) => typeof activity?.activityId === "number" && "startTimeGMT" in activity);
 
-export function readGarminActivities(activities: GarminActivity[]): LocationHistory {
+/** One span of the archive's daily steps (daily/steps/*.json): null when Garmin had none */
+export type GarminStepsSpan = { calendarDate: string; totalSteps: number | null }[] | null;
+
+export function readGarminArchive(activities: GarminActivity[], stepSpans: GarminStepsSpan[]): LocationHistory {
 	const journeys = activities.filter(isOutdoorWalk).map(journeyFrom);
-	return { source: "garmin", places: [], visits: [], journeys };
+	const dailySteps: DailySteps[] = stepSpans
+		.flatMap((span) => span ?? [])
+		.filter(({ totalSteps }) => typeof totalSteps === "number")
+		.map(({ calendarDate, totalSteps }) => ({ date: calendarDate, steps: totalSteps as number }));
+	return { source: "garmin", places: [], visits: [], journeys, dailySteps };
 }
 
 const isOutdoorWalk = ({ activityType, distance }: GarminActivity) =>

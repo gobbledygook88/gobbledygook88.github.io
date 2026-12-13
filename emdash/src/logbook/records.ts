@@ -72,11 +72,20 @@ export function routeOf(start: Coordinates | undefined, points: Coordinates[], e
 export const isSomewhere = ({ latitude, longitude }: Coordinates) =>
 	Number.isFinite(latitude) && Number.isFinite(longitude) && !(latitude === 0 && longitude === 0);
 
+/** Steps walked on a day, as the watch counted them */
+export interface DailySteps {
+	/** Local date, YYYY-MM-DD */
+	date: string;
+	steps: number;
+}
+
 export interface LocationHistory {
 	source: Source;
 	places: Place[];
 	visits: Visit[];
 	journeys: Journey[];
+	/** From the watch only */
+	dailySteps?: DailySteps[];
 }
 
 /** Google's activity types (both export formats share them) */

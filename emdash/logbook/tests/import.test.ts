@@ -230,6 +230,20 @@ describe("importing a Garmin Connect archive", () => {
 		]);
 	});
 
+	test("keeps the steps walked each day", async () => {
+		const database = await newDatabase();
+		await importInto(database, garminArchive);
+
+		assert.deepEqual(await query(database, "SELECT date, steps FROM daily_steps ORDER BY date"), [
+			{ date: "2014-03-01", steps: 12000 },
+			{ date: "2014-03-02", steps: 4000 },
+			{ date: "2014-06-14", steps: 8000 },
+			{ date: "2014-06-15", steps: 16000 },
+			{ date: "2014-06-16", steps: 600 },
+			{ date: "2014-06-20", steps: 4000 },
+		]);
+	});
+
 	test("keeps Google's history alongside it", async () => {
 		const database = await newDatabase();
 		await importInto(database, takeout);

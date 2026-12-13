@@ -250,7 +250,7 @@ describe("building the logbook pages' data", () => {
 
 			assert.deepEqual(first, {
 				year: 2014,
-				visits: 4,
+				visits: 11,
 				places: 4,
 				new_places: 4,
 				kilometres: 1033,
@@ -258,8 +258,18 @@ describe("building the logbook pages' data", () => {
 				trains: 0,
 				countries: ["Finland", "United Kingdom"],
 				new_countries: ["United Kingdom", "Finland"],
-				months: [0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+				months: [0, 0, 4, 0, 0, 7, 0, 0, 0, 0, 0, 0],
 			});
+		});
+
+		test("estimates the places visited on days Google missed from the steps walked", async () => {
+			const [first] = (await statistics()).years;
+
+			// On Google's days, a visit for every 4,000 steps: so 2 + 4 + 1 in June
+			// (the day with 600 steps, the watch was off)
+			assert.equal(first.months[5], 7);
+			// Nothing recorded by either: still no record
+			assert.equal(first.months[3], 0);
 		});
 
 		test("marks the months with nothing recorded", async () => {

@@ -1,0 +1,6 @@
+[
+	{ "calendarDate": "2014-06-14", "totalSteps": 8000, "totalDistance": 6300, "stepGoal": 10000 },
+	{ "calendarDate": "2014-06-15", "totalSteps": 16000, "totalDistance": 12600, "stepGoal": 10000 },
+	{ "calendarDate": "2014-06-16", "totalSteps": 600, "totalDistance": 450, "stepGoal": 10000 },
+	{ "calendarDate": "2014-06-17", "totalSteps": null, "totalDistance": null, "stepGoal": 10000 }
+]
