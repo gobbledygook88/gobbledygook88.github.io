@@ -19,9 +19,9 @@
 		"cities": 453,
 		"places": 3687,
 		"visits": 15343,
-		"journeys": 19888,
-		"kilometres": 400949,
-		"flights": 78
+		"journeys": 19922,
+		"kilometres": 407171,
+		"flights": 82
 	},
 	"continents": [
 		{
@@ -268,8 +268,8 @@
 			{
 				"mode": "flight",
 				"label": "Flying",
-				"kilometres": 228845,
-				"journeys": 79
+				"kilometres": 232185,
+				"journeys": 83
 			},
 			{
 				"mode": "unknown",
@@ -280,8 +280,8 @@
 			{
 				"mode": "train",
 				"label": "Train",
-				"kilometres": 41327,
-				"journeys": 1449
+				"kilometres": 44209,
+				"journeys": 1479
 			},
 			{
 				"mode": "subway",
@@ -350,8 +350,8 @@
 				"journeys": 1
 			}
 		],
-		"earth_laps": 10,
-		"moon_share": 1.04,
+		"earth_laps": 10.2,
+		"moon_share": 1.06,
 		"longest_walk": {
 			"date": "2025-08-23",
 			"kilometres": 42
@@ -389,8 +389,8 @@
 			}
 		],
 		"trains": {
-			"journeys": 970,
-			"kilometres": 46875
+			"journeys": 988,
+			"kilometres": 49843
 		},
 		"walking": [
 			{
@@ -1189,10 +1189,12 @@
 			"visits": 1223,
 			"places": 16,
 			"new_places": 6,
-			"kilometres": 1142,
-			"flights": 0,
-			"trains": 1,
+			"kilometres": 7363,
+			"flights": 4,
+			"trains": 19,
 			"countries": [
+				"Italy",
+				"Switzerland",
 				"United Kingdom"
 			],
 			"new_countries": [],

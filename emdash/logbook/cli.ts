@@ -10,7 +10,8 @@
  *   pnpm logbook enrich [--database …]
  *   pnpm logbook build [--database …]
  *
- * An export is the phone's Timeline.json, a Google Takeout folder or a Garmin
+ * An export is the phone's Timeline.json, a Google Takeout folder, a JSON
+ * file of journeys added by hand (see src/logbook/manual.ts) or a Garmin
  * Connect archive, which
  *
  *   pnpm logbook garmin <archive folder>
@@ -35,8 +36,8 @@ import { type ImportSummary, importSql } from "./import-sql.ts";
 import { readExport } from "./read-exports.ts";
 
 const USAGE = `Usage:
-  pnpm logbook update [<Timeline.json, Takeout folder or Garmin archive>...] [--database local|staging|production]
-  pnpm logbook import <Timeline.json, Takeout folder or Garmin archive>... [--database local|staging|production]
+  pnpm logbook update [<Timeline.json, Takeout folder, Garmin archive or journeys file>...] [--database local|staging|production]
+  pnpm logbook import <Timeline.json, Takeout folder, Garmin archive or journeys file>... [--database local|staging|production]
   pnpm logbook garmin <Garmin archive folder>
   pnpm logbook enrich [--database local|staging|production]
   pnpm logbook build [--database local|staging|production]`;
@@ -47,7 +48,7 @@ const SOURCE_NAMES: Record<Source, string> = {
 	google_takeout: "Google Takeout",
 	google_timeline: "the phone's Timeline export",
 	garmin: "the Garmin Connect archive",
-	manual: "manual entries",
+	manual: "the journeys added by hand",
 };
 
 async function importExports(paths: string[], database: Database) {

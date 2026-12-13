@@ -6,7 +6,8 @@
  * garmin) count only on days Google recorded nothing, so they fill its gaps
  * without counting a walk twice. Where they started and ended also says
  * which countries and regions I was in on those days, and the steps walked
- * each day stand in for the places visited.
+ * each day stand in for the places visited. Journeys added by hand (source
+ * manual) count as they are, and so do their ends.
  */
 import { areaContaining } from "../../src/logbook/regions.ts";
 import { type Boundaries, regionsAt } from "../boundaries.ts";
@@ -62,8 +63,11 @@ export interface Journey {
 	path: { latitude: number; longitude: number }[];
 }
 
-/** Where a walk from the watch started or ended (only on days Google recorded nothing) */
-export interface WalkEnd {
+/**
+ * Where a journey Google didn't record started or ended: a walk from the
+ * watch (on a day Google recorded nothing) or a journey added by hand
+ */
+export interface JourneyEnd {
 	date: string;
 	country: Country | undefined;
 	ukCounty: string | undefined;
@@ -75,7 +79,7 @@ export interface History {
 	places: Place[];
 	visits: Visit[];
 	journeys: Journey[];
-	walkEnds: WalkEnd[];
+	journeyEnds: JourneyEnd[];
 	/** The local dates Google recorded anything on */
 	googleDays: Set<string>;
 	/** Steps walked each day, by local date, as the watch counted them */
@@ -143,7 +147,7 @@ export async function readHistory(database: Database, boundaries: Boundaries): P
 	const stepRows = await queryRows<{ date: string; steps: number }>(database, "SELECT date, steps FROM daily_steps");
 	const allJourneys = journeyRows.map(journeyFrom);
 	const googleDays = new Set(
-		[...visits, ...allJourneys.filter(({ source }) => source !== "garmin")].map(({ date }) => date),
+		[...visits, ...allJourneys.filter(fromGoogle)].map(({ date }) => date),
 	);
 	const journeys = withWatchWalksInGoogleGaps(allJourneys, googleDays);
 
@@ -165,7 +169,7 @@ export async function readHistory(database: Database, boundaries: Boundaries): P
 		})),
 		visits,
 		journeys,
-		walkEnds: walkEndsOf(journeys, boundaries, countries),
+		journeyEnds: journeyEndsOf(journeys, boundaries, countries),
 		googleDays,
 		dailySteps: new Map(stepRows.map(({ date, steps }) => [date, steps])),
 	};
@@ -207,9 +211,12 @@ function withWatchWalksInGoogleGaps(journeys: Journey[], googleDays: Set<string>
 	);
 }
 
-function walkEndsOf(journeys: Journey[], boundaries: Boundaries, countries: Map<string, Country>): WalkEnd[] {
+/** Recorded by Google, in either of its exports */
+export const fromGoogle = ({ source }: { source: string }) => source.startsWith("google_");
+
+function journeyEndsOf(journeys: Journey[], boundaries: Boundaries, countries: Map<string, Country>): JourneyEnd[] {
 	return journeys
-		.filter(({ source }) => source === "garmin")
+		.filter((journey) => !fromGoogle(journey))
 		.flatMap(({ date, start, end }) => [start, end].filter((point) => point !== undefined).map((point) => ({ date, point })))
 		.map(({ date, point }) => {
 			const code = areaContaining(boundaries.countries.areas, point, { inCountry: true });

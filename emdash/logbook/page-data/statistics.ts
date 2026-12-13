@@ -5,7 +5,7 @@
  */
 import type { Boundaries } from "../boundaries.ts";
 import { kilometresBetween, maxBy, minBy, placeNamer, round, sum } from "./geography.ts";
-import type { Country, History, Journey, Place } from "./history.ts";
+import { type Country, type History, type Journey, type Place, fromGoogle } from "./history.ts";
 import { railSummary, trainJourneys } from "./rail.ts";
 import { walkingByDay, walkingYears } from "./walking.ts";
 import { estimatedVisitsByMonth } from "./estimated-visits.ts";
@@ -55,13 +55,13 @@ export function computeStatistics(
 	const kilometres = sum(history.journeys.map((journey) => journey.kilometres));
 	const flights = flightsIn(history, boundaries);
 	const cities = distinct(history.places.map((place) => place.city && `${place.city}, ${place.country?.code}`));
-	// The places visited, and where the watch's walks went on days Google missed
-	const whereabouts = [...history.places, ...history.walkEnds];
+	// The places visited, and where the journeys Google didn't record went
+	const whereabouts = [...history.places, ...history.journeyEnds];
 	const londonBoroughs = distinct(whereabouts.map((place) => place.londonBorough));
 
 	return {
 		// What Google recorded: the watch's walks don't say where else I went
-		coverage: coverageOf([...history.visits, ...history.journeys.filter(({ source }) => source !== "garmin")]),
+		coverage: coverageOf([...history.visits, ...history.journeys.filter(fromGoogle)]),
 		totals: {
 			countries: countries.length,
 			continents: new Set(countries.map(({ continent }) => continent)).size,
@@ -107,7 +107,7 @@ function countriesByFirstVisit(history: History, placesById: Map<string, Place>)
 	const first = new Map<string, { country: Country; date: string; places: Set<string> }>();
 	const beenThere = [
 		...history.visits.map(({ placeId, date }) => ({ country: placesById.get(placeId)?.country, date, placeId })),
-		...history.walkEnds.map(({ country, date }) => ({ country, date, placeId: undefined })),
+		...history.journeyEnds.map(({ country, date }) => ({ country, date, placeId: undefined })),
 	];
 	for (const { country, date, placeId } of beenThere) {
 		if (!country) continue;
@@ -255,7 +255,7 @@ function yearsOf(
 		year.visits += visits;
 		year.months[Number(month.slice(5, 7)) - 1] += visits;
 	}
-	for (const { date, country } of history.walkEnds) if (country) yearOf(date).countries.add(country.name);
+	for (const { date, country } of history.journeyEnds) if (country) yearOf(date).countries.add(country.name);
 	for (const { date, kilometres } of history.journeys) yearOf(date).kilometres += kilometres;
 	for (const { legs } of trainJourneys(history)) yearOf(legs[0].date).trains += 1;
 	for (const { date } of flights) yearOf(date).flights += 1;

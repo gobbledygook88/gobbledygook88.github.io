@@ -3,6 +3,7 @@ import { basename, join } from "node:path";
 import { type GarminStepsSpan, isGarminActivityList, readGarminArchive } from "../src/logbook/garmin.ts";
 import { isTakeoutMonth, readTakeoutMonth } from "../src/logbook/google-takeout.ts";
 import { isTimelineExport, readTimelineExport } from "../src/logbook/google-timeline.ts";
+import { isManualJourneys, readManualJourneys } from "../src/logbook/manual.ts";
 import type { LocationHistory } from "../src/logbook/records.ts";
 
 /** Takeout's monthly files, e.g. 2014_MARCH.json (beside them: Records.json, ~1 GB, unused) */
@@ -15,8 +16,9 @@ const GARMIN_DAILY_STEPS = "daily/steps";
 
 /**
  * Reads a phone Timeline export (a JSON file), a Google Takeout folder (any
- * folder containing its Semantic Location History) or a Garmin Connect
- * archive (the folder `pnpm logbook garmin` keeps).
+ * folder containing its Semantic Location History), a Garmin Connect
+ * archive (the folder `pnpm logbook garmin` keeps) or a file of journeys
+ * added by hand (see src/logbook/manual.ts).
  */
 export async function readExport(path: string): Promise<LocationHistory> {
 	if ((await stat(path)).isDirectory()) {
@@ -26,7 +28,8 @@ export async function readExport(path: string): Promise<LocationHistory> {
 	const json: unknown = JSON.parse(await readFile(path, "utf8"));
 	if (isTimelineExport(json)) return readTimelineExport(json);
 	if (isTakeoutMonth(json)) return readTakeoutMonth(json);
-	throw new Error(`${basename(path)} isn't a Google location history export`);
+	if (isManualJourneys(json)) return readManualJourneys(json);
+	throw new Error(`${basename(path)} isn't a location history export or a file of journeys added by hand`);
 }
 
 const isGarminArchive = (folder: string) =>
