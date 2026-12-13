@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
+import { GREAT_RAIL_JOURNEYS } from "../src/data/great-rail-journeys";
 import { stubExternalAssets } from "./support/network";
 
 // The logbook shows real data: regenerate it with `pnpm logbook update`
@@ -171,16 +172,64 @@ test.describe("Logbook", () => {
 			await page.goto("/travel/logbook/journeys/");
 
 			const { trains } = stats.journeys;
-			const [greatest] = trains.great;
 			await expect(page.getByText(`${format(trains.journeys)} train journeys, ${format(trains.kilometres)} km`)).toBeVisible();
-			const journey = page.getByRole("article", { name: `${greatest.from} to ${greatest.to}` });
-			await expect(journey.getByRole("list", { name: `Stops from ${greatest.from}` }).getByRole("listitem")).toHaveText(
-				greatest.stops.map(({ name }: { name: string }) => new RegExp(`^${name}`)),
-			);
+			const journeys = page.getByRole("list", { name: "Great rail journeys" }).getByRole("article");
+			await expect(journeys).toHaveCount(GREAT_RAIL_JOURNEYS.length);
 
-			const map = journey.getByRole("figure", { name: `Map of the train from ${greatest.from} to ${greatest.to}` });
-			await map.scrollIntoViewIfNeeded();
-			await expect(map.locator(".rail")).toHaveCount(1);
+			for (const { stops } of GREAT_RAIL_JOURNEYS) {
+				const [from, to] = [stops[0].name, stops[stops.length - 1].name];
+				const journey = page.getByRole("article", { name: `${from} to ${to}` });
+				await expect(journey).toContainText(`${format(stops[stops.length - 1].kilometres)} km`);
+				const stations = journey.getByRole("list", { name: `Stops from ${from}` }).getByRole("listitem");
+				await expect(stations).toHaveText(stops.map(({ name, kilometres }) => new RegExp(`^${name}\\s*${format(kilometres)} km$`)));
+			}
+		});
+
+		test("lays each great rail journey's stops along a line, their names alternating sides when they don't fit on one", async ({
+			page,
+		}) => {
+			await page.goto("/travel/logbook/journeys/");
+
+			for (const { stops } of GREAT_RAIL_JOURNEYS) {
+				const journey = page.getByRole("article", { name: `${stops[0].name} to ${stops[stops.length - 1].name}` });
+				await journey.scrollIntoViewIfNeeded();
+				const names = journey.getByRole("list", { name: `Stops from ${stops[0].name}` }).getByRole("listitem");
+				await expect(names).toHaveCount(stops.length);
+
+				const article = await journey.boundingBox();
+				const boxes = await names.evaluateAll((items) =>
+					items.map((item) => {
+						const { left, right, top, bottom } = (item.querySelector(".stop-label") ?? item).getBoundingClientRect();
+						return { left, right, top, bottom };
+					}),
+				);
+				// Along the line from left to right, in order
+				const dots = await names.evaluateAll((items) => items.map((item) => item.getBoundingClientRect().left));
+				for (const [index, dot] of dots.slice(1).entries()) expect(dot).toBeGreaterThan(dots[index]);
+				const dotTops = await names.evaluateAll((items) => items.map((item) => item.getBoundingClientRect().top));
+				const above = boxes.map((box, index) => box.bottom <= dotTops[index]);
+				if (above.some(Boolean)) {
+					for (const [index, side] of above.slice(1).entries()) expect(side).not.toBe(above[index]);
+				}
+				for (const [index, box] of boxes.entries()) {
+					expect(box.left).toBeGreaterThanOrEqual((article?.x ?? 0) - 1);
+					expect(box.right).toBeLessThanOrEqual((article?.x ?? 0) + (article?.width ?? 0) + 1);
+					for (const other of boxes.slice(index + 1)) {
+						const overlaps =
+							box.left < other.right && other.left < box.right && box.top < other.bottom && other.top < box.bottom;
+						expect(overlaps, `${stops[index].name} overlaps another stop's name`).toBe(false);
+					}
+				}
+			}
+		});
+
+		test("leaves the great rail journeys without maps or a row of figures each", async ({ page }) => {
+			await page.goto("/travel/logbook/journeys/");
+
+			await expect(page.getByRole("figure", { name: /^Map of the train/ })).toHaveCount(0);
+			await expect(
+				page.getByRole("list", { name: "Great rail journeys" }).getByRole("term").filter({ hasText: "Distance" }),
+			).toHaveCount(0);
 		});
 
 		test("shows a calendar of walking for every year, newest first", async ({ page }) => {
