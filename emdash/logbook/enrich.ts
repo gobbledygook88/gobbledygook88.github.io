@@ -1,7 +1,8 @@
 /**
  * Fills in what the exports don't say about each place: its name (when
  * missing), kinds, city and country from Google Places, looked up once per
- * place, and its UK county, London borough or US state from the boundary files.
+ * place, and its UK county, London borough, US state, Hong Kong district or
+ * Japanese prefecture from the boundary files.
  */
 import { type GooglePlaces, type PlaceLookup, lookUpPlace } from "../src/logbook/google-places.ts";
 import { readBoundaries, regionsAt } from "./boundaries.ts";
@@ -116,15 +117,16 @@ function describeLookups({ outcomes, refusal }: Awaited<ReturnType<typeof lookUp
 
 const places = (count: number) => `${count} ${count === 1 ? "place" : "places"}`;
 
-/** Works out every place's UK county, London borough and US state */
+/** Works out every place's UK county, London borough, US state, Hong Kong district and Japanese prefecture */
 async function placeInRegions(database: Database): Promise<string> {
 	const boundaries = await readBoundaries();
 	const located = await queryRows<LocatedPlace>(database, "SELECT id, latitude, longitude, country_code FROM places");
 	const updates = located.map((place) => {
-		const { ukCounty, londonBorough, usState } = regionsAt(place, place.country_code, boundaries);
+		const { ukCounty, londonBorough, usState, hkDistrict, japanPrefecture } = regionsAt(place, place.country_code, boundaries);
 		return `UPDATE places SET uk_county = ${literal(ukCounty)}, london_borough = ${literal(londonBorough)},
-			us_state = ${literal(usState)} WHERE id = ${literal(place.id)}`;
+			us_state = ${literal(usState)}, hk_district = ${literal(hkDistrict)},
+			japan_prefecture = ${literal(japanPrefecture)} WHERE id = ${literal(place.id)}`;
 	});
 	if (updates.length > 0) await executeSql(database, updates.join(";\n"));
-	return `Placed ${places(located.length)} in UK counties, London boroughs and US states`;
+	return `Placed ${places(located.length)} in UK counties, London boroughs, US states, Hong Kong districts and Japanese prefectures`;
 }

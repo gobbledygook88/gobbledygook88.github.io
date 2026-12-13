@@ -1,6 +1,7 @@
 /**
  * Ink-style SVG maps for the logbook pages, drawn from the boundary files:
- * the world (with flights), UK counties, London boroughs and US states.
+ * the world (with flights), UK counties, London boroughs, US states, Hong
+ * Kong's districts and Japan's prefectures.
  * Each area is a <path> with a class of "visited" where it was, and data
  * attributes the pages' scripts animate by (e.g. data-first="2014"). Outlines
  * are simplified to what the map can show, which keeps the files small.
@@ -45,21 +46,39 @@ export function worldMap({ countries }: Boundaries, firstVisits: Map<string, str
 		data: { year: flight.date.slice(0, 4) },
 		points: greatCircle(flight.start, flight.end),
 	}));
-	return drawMap({ shapes, lines, projection: naturalEarth, width: 1000, tolerance: 0.4, label: "World map" });
+	return drawMap({ shapes, lines, frames: [], projection: naturalEarth, width: 1000, tolerance: 0.4, label: "World map" });
 }
 
 export function areaMap(
 	{ features, nameProperty }: Boundaries["ukCounties"],
 	visited: Set<string>,
-	options: { projection: Projection; label: string; leaveOut?: string[] },
+	options: {
+		projection: Projection;
+		label: string;
+		leaveOut?: string[];
+		/** Moves or leaves out an area's outlying parts, to draw them in an inset */
+		rearrange?: (polygons: Polygon[]) => Polygon[];
+		/** Outlines of insets, as [longitude, latitude] rings */
+		frames?: Ring[];
+	},
 ) {
 	const shapes = features
 		.filter(({ properties }) => !options.leaveOut?.includes(String(properties[nameProperty])))
 		.map((feature) => {
 			const name = String(feature.properties[nameProperty]);
-			return shape(feature, name, visited.has(name), {});
-		});
-	return drawMap({ shapes, lines: [], projection: options.projection, width: 600, tolerance: 0.3, label: options.label });
+			const drawn = shape(feature, name, visited.has(name), {});
+			return options.rearrange ? { ...drawn, polygons: options.rearrange(drawn.polygons) } : drawn;
+		})
+		.filter(({ polygons }) => polygons.length > 0);
+	return drawMap({
+		shapes,
+		lines: [],
+		frames: options.frames ?? [],
+		projection: options.projection,
+		width: 600,
+		tolerance: 0.3,
+		label: options.label,
+	});
 }
 
 export const ukCountiesMap = (boundaries: Boundaries, visited: Set<string>) =>
@@ -67,6 +86,45 @@ export const ukCountiesMap = (boundaries: Boundaries, visited: Set<string>) =>
 
 export const londonBoroughsMap = (boundaries: Boundaries, visited: Set<string>) =>
 	areaMap(boundaries.londonBoroughs, visited, { projection: localProjection(51.5), label: "Map of London boroughs" });
+
+export const hkDistrictsMap = (boundaries: Boundaries, visited: Set<string>) =>
+	areaMap(boundaries.hkDistricts, visited, { projection: localProjection(22.35), label: "Map of Hong Kong districts" });
+
+/**
+ * Japan's islands south of 30°N would leave most of the map as sea, so, as
+ * on Japanese maps, the Ryukyu islands (Okinawa's and Kagoshima's southern
+ * ones) are drawn in a framed inset in the Sea of Japan, and the Ogasawara
+ * islands far out in the Pacific are left out of the drawing (they still
+ * count, as Tokyo)
+ */
+const RYUKYU_FRAME: Ring = [
+	[122.6, 23.7],
+	[131.6, 23.7],
+	[131.6, 30.1],
+	[122.6, 30.1],
+	[122.6, 23.7],
+];
+const RYUKYU_INSET_MOVE: Point = [6.6, 15.4];
+
+const moveToRyukyuInset = (ring: Ring): Ring =>
+	ring.map(([longitude, latitude]) => [longitude + RYUKYU_INSET_MOVE[0], latitude + RYUKYU_INSET_MOVE[1]]);
+
+function japanInsets(polygons: Polygon[]): Polygon[] {
+	const southOf30 = (polygon: Polygon) => polygon[0].every(([, latitude]) => latitude < 30);
+	const ryukyu = (polygon: Polygon) => polygon[0].every(([longitude]) => longitude < 132);
+	return polygons.flatMap((polygon) => {
+		if (!southOf30(polygon)) return [polygon];
+		return ryukyu(polygon) ? [polygon.map(moveToRyukyuInset)] : [];
+	});
+}
+
+export const japanPrefecturesMap = (boundaries: Boundaries, visited: Set<string>) =>
+	areaMap(boundaries.japanPrefectures, visited, {
+		projection: localProjection(37),
+		label: "Map of Japanese prefectures",
+		rearrange: japanInsets,
+		frames: [moveToRyukyuInset(RYUKYU_FRAME)],
+	});
 
 /** The contiguous states only: Alaska, Hawaii and Puerto Rico would need insets */
 export const usStatesMap = (boundaries: Boundaries, visited: Set<string>) =>
@@ -82,12 +140,21 @@ function shape(feature: BoundaryFeature, title: string, visited: boolean, data: 
 	return { title, visited, data, polygons };
 }
 
-function drawMap(map: { shapes: Shape[]; lines: Line[]; projection: Projection; width: number; tolerance: number; label: string }) {
+function drawMap(map: {
+	shapes: Shape[];
+	lines: Line[];
+	frames: Ring[];
+	projection: Projection;
+	width: number;
+	tolerance: number;
+	label: string;
+}) {
 	const project = (rings: Ring[]) => rings.map((ring) => ring.map(([longitude, latitude]) => map.projection(longitude, latitude)));
 	const shapes = map.shapes.map((item) => ({ ...item, polygons: item.polygons.map(project) }));
 	const lines = map.lines.map((line) => ({ ...line, segments: splitAtAntimeridian(line.points).map((part) => project([part])[0]) }));
 
-	const [minX, minY, maxX, maxY] = boundsOf(shapes.flatMap(({ polygons }) => polygons.flat(2)));
+	const frames = project(map.frames);
+	const [minX, minY, maxX, maxY] = boundsOf([...shapes.flatMap(({ polygons }) => polygons.flat(2)), ...frames.flat()]);
 	const scale = map.width / (maxX - minX);
 	const height = Math.ceil((maxY - minY) * scale);
 	const fit = ([x, y]: Point): Point => [(x - minX) * scale, (y - minY) * scale];
@@ -114,9 +181,12 @@ function drawMap(map: { shapes: Shape[]; lines: Line[]; projection: Projection; 
 		})
 		.join("");
 
+	const insets = frames.map((ring) => `<path d="M${ring.map(fit).map(formatPoint).join("L")}Z"/>`).join("");
+
 	const svg =
 		`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${map.width} ${height}" role="img" aria-label="${map.label}">` +
-		`<g class="areas">${areas}</g>${routes ? `<g class="flights">${routes}</g>` : ""}</svg>\n`;
+		`<g class="areas">${areas}</g>${routes ? `<g class="flights">${routes}</g>` : ""}` +
+		`${insets ? `<g class="insets">${insets}</g>` : ""}</svg>\n`;
 	return { svg, width: map.width, height };
 }
 

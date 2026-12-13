@@ -291,7 +291,7 @@ describe("building the logbook pages' data", () => {
 	});
 
 	describe("regions", () => {
-		test("maps and lists the UK counties, London boroughs and US states visited", async () => {
+		test("maps and lists the UK counties, London boroughs, US states, Hong Kong districts and Japanese prefectures visited", async () => {
 			const { regions } = await statistics();
 
 			assert.deepEqual(regions, {
@@ -300,10 +300,25 @@ describe("building the logbook pages' data", () => {
 				london_boroughs: ["Camden", "Hillingdon", "Lambeth", "Merton"],
 				city_of_london: false,
 				us_states: ["Nevada"],
+				// The Peak, and two places in Mong Kok
+				hk_districts: ["Central and Western", "Yau Tsim Mong"],
+				// A place in Kyoto Google no longer knows still counts by where it is
+				japan_prefectures: ["Kyoto"],
 			});
 			assert.deepEqual(await visitedOn("uk-counties.svg"), regions.uk_counties);
 			assert.deepEqual(await visitedOn("london-boroughs.svg"), regions.london_boroughs);
 			assert.deepEqual(await visitedOn("us-states.svg"), regions.us_states);
+			assert.deepEqual(await visitedOn("hk-districts.svg"), regions.hk_districts);
+			assert.deepEqual(await visitedOn("japan-prefectures.svg"), regions.japan_prefectures);
+		});
+
+		test("draws every Japanese prefecture, Okinawa's islands in a framed inset", async () => {
+			const japan = await layerFile("japan-prefectures.svg");
+
+			const [areas, insets] = japan.split('<g class="insets">');
+
+			assert.equal(areas.match(/<path/g)?.length, 47);
+			assert.equal(insets?.match(/<path/g)?.length, 1);
 		});
 	});
 });

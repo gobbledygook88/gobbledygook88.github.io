@@ -85,11 +85,13 @@ replaces its source's rows that overlap the export's time span; places are merge
 already known. `pnpm logbook enrich` (`logbook/enrich.ts`) looks up places not yet looked up
 (`details_status` null) on Google Places API (New) (`src/logbook/google-places.ts`; key in
 `GOOGLE_MAPS_API_KEY`, which `pnpm logbook` reads from the git-ignored `logbook/.env`), asking for the
-name (a "Pro" field) only when it's missing. It then assigns `uk_county`, `london_borough` and
-`us_state` to every place by point-in-polygon (`src/logbook/regions.ts`, boundaries in
+name (a "Pro" field) only when it's missing. It then assigns `uk_county`, `london_borough`,
+`us_state`, `hk_district` and `japan_prefecture` to every place by point-in-polygon (`src/logbook/regions.ts`, boundaries in
 `logbook/boundaries/`, described in `logbook/boundaries.ts`), using the nearest area within 10 km for
 places just off a coast in that country. `pnpm logbook build` (`logbook/build.ts`, `logbook/page-data/`)
-writes the pages' statistics, SVG maps and place layers (`--site` to write elsewhere). Counts use every
+writes the pages' statistics, SVG maps and place layers (`--site` to write elsewhere); the Japan map
+draws the Ryukyu islands in a framed inset and leaves the Ogasawara islands out of the drawing only
+(`japanInsets` in `page-data/svg-maps.ts`). Counts use every
 place visited; countries come from Google, or from Natural Earth boundaries for places Google no longer
 knows (Hong Kong counts as its own country). Journeys too fast or long for their mode count as unknown,
 and long ones at a plane's speed (and at least 45 minutes) as flights (`likelyMode` in

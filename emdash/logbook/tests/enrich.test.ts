@@ -1,6 +1,7 @@
 /**
  * `pnpm logbook enrich` looks places up on Google Places (a fake one here)
- * and works out which UK county, London borough or US state each is in.
+ * and works out which UK county, London borough, US state, Hong Kong district
+ * or Japanese prefecture each is in.
  */
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
@@ -121,6 +122,21 @@ describe("placing places in regions", () => {
 				{ id: "ChIJ_bellagio", uk_county: null, us_state: "Nevada" },
 				{ id: "ChIJ_pier", uk_county: "Brighton and Hove", us_state: null },
 			]);
+		}));
+
+	test("finds the Hong Kong district and Japanese prefecture", () =>
+		withFakePlaces(async (places) => {
+			const database = await newDatabase();
+			await importInto(database, fixture("timeline-asia.json"));
+			await enrich(database, places);
+
+			assert.deepEqual(
+				await query(database, "SELECT id, hk_district, japan_prefecture FROM places WHERE id IN ('ChIJ_peak', 'ChIJ_gone') ORDER BY id"),
+				[
+					{ id: "ChIJ_gone", hk_district: null, japan_prefecture: "Kyoto" },
+					{ id: "ChIJ_peak", hk_district: "Central and Western", japan_prefecture: null },
+				],
+			);
 		}));
 
 	test("leaves places abroad out of UK counties", () =>

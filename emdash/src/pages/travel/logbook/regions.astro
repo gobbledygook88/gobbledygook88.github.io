@@ -1,9 +1,16 @@
 ---
-/** Collecting areas: UK counties, London boroughs and US states. */
+/** Collecting areas: UK counties, London boroughs, US states, Hong Kong districts and Japanese prefectures. */
 import Bars from "../../../components/logbook/Bars.astro";
 import LogbookLayout from "../../../components/logbook/LogbookLayout.astro";
 import SvgMap from "../../../components/logbook/SvgMap.astro";
-import { LONDON_BOROUGHS, UK_COUNTIES, US_STATES, statistics } from "../../../lib/logbook";
+import {
+	HK_DISTRICTS,
+	JAPAN_PREFECTURES,
+	LONDON_BOROUGHS,
+	UK_COUNTIES,
+	US_STATES,
+	statistics,
+} from "../../../lib/logbook";
 
 const { regions } = statistics;
 const areas = [
@@ -33,13 +40,29 @@ const areas = [
 		caption: "The lower 48 states",
 		sentence: `I have visited ${regions.us_states.length} out of ${US_STATES} states.`,
 	},
+	{
+		id: "hong-kong",
+		heading: "Hong Kong",
+		map: "hk-districts" as const,
+		label: "Map of Hong Kong districts visited",
+		caption: "Hong Kong's districts, as the Census and Statistics Department draws them",
+		sentence: `I have visited ${regions.hk_districts.length} out of ${HK_DISTRICTS} districts.`,
+	},
+	{
+		id: "japan",
+		heading: "Japan",
+		map: "japan-prefectures" as const,
+		label: "Map of Japanese prefectures visited",
+		caption: "Japan's prefectures. Outlines © OpenStreetMap contributors",
+		sentence: `I have visited ${regions.japan_prefectures.length} out of ${JAPAN_PREFECTURES} prefectures.`,
+	},
 ];
 ---
 
 <LogbookLayout
 	chapter="/travel/logbook/regions/"
-	heading="Closer to home"
-	description="The UK counties, London boroughs and US states I've visited."
+	heading="Region by region"
+	description="The UK counties, London boroughs, US states, Hong Kong districts and Japanese prefectures I've visited."
 >
 	<Bars
 		label="Areas visited"
@@ -47,6 +70,8 @@ const areas = [
 			{ label: "UK counties", value: regions.uk_counties.length, outOf: UK_COUNTIES },
 			{ label: "London boroughs", value: regions.london_boroughs.length, outOf: LONDON_BOROUGHS },
 			{ label: "US states", value: regions.us_states.length, outOf: US_STATES },
+			{ label: "Hong Kong districts", value: regions.hk_districts.length, outOf: HK_DISTRICTS },
+			{ label: "Japanese prefectures", value: regions.japan_prefectures.length, outOf: JAPAN_PREFECTURES },
 		]}
 	/>
 
