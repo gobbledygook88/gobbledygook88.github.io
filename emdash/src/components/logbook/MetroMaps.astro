@@ -1,0 +1,169 @@
+---
+/**
+ * The transport maps of the cities in src/data/metro-maps.json (built by
+ * `pnpm metro build`), one under another, as the other chapters' maps are.
+ * Each loads when it's scrolled near (scripts/metro-map.ts), in a box sized
+ * for it from the start.
+ */
+import data from "../../data/metro-maps.json";
+---
+
+<div class="metro" data-metro>
+	{
+		data.cities.map(({ id, name, width, height }) => (
+			<section aria-labelledby={`metro-${id}`}>
+				<h2 id={`metro-${id}`}>{name}</h2>
+				<figure
+					class="metro-map"
+					aria-label={`Transport map of ${name}`}
+					data-metro-map={`/travel/logbook/metro-${id}.svg`}
+					style={`--map-ratio: ${width} / ${height}`}
+				>
+					<div class="metro-viewport" />
+					<div class="metro-zoom">
+						<button type="button" data-zoom="in" aria-label="Zoom in">+</button>
+						<button type="button" data-zoom="out" aria-label="Zoom out">−</button>
+						<button type="button" data-zoom="reset" aria-label="Back to the start">⤢</button>
+					</div>
+					<div class="metro-tooltip" data-metro-tooltip role="status" hidden />
+					<figcaption>Zoom in with + or a pinch, then drag to look around</figcaption>
+				</figure>
+			</section>
+		))
+	}
+</div>
+
+<script>
+	import { startMetroMaps } from "../../scripts/metro-map";
+
+	startMetroMaps(document.querySelector<HTMLElement>("[data-metro]"));
+</script>
+
+<style is:global>
+	.metro-map {
+		position: relative;
+		margin: 0;
+	}
+
+	.metro-viewport {
+		/* As tall as the map needs at this width, but never more than most of the screen */
+		aspect-ratio: var(--map-ratio);
+		max-block-size: min(80svh, 48rem);
+		inline-size: 100%;
+		margin-inline: auto;
+		overflow: hidden;
+		border: 1px solid var(--color-border);
+		border-radius: 0.5em;
+		background: #fff;
+		cursor: grab;
+		/* Showing the whole map, a swipe scrolls the page; zoomed in, it moves the map */
+		touch-action: pan-y;
+		user-select: none;
+
+		&.is-zoomed {
+			touch-action: none;
+		}
+
+		&.is-dragging {
+			cursor: grabbing;
+		}
+
+		& svg {
+			display: block;
+			inline-size: 100%;
+			block-size: 100%;
+		}
+	}
+
+	/* What hasn't been ridden or visited is drawn pale, under what has */
+	.metro-map svg {
+		& .network {
+			opacity: 0.18;
+		}
+
+		& .station:not(.visited) .marker {
+			opacity: 0.3;
+		}
+
+		& .station,
+		& .segment {
+			cursor: pointer;
+		}
+
+		& .segment.is-active path:not(.hit) {
+			filter: drop-shadow(0 0 3px rgb(0 0 0 / 0.45));
+		}
+	}
+
+	.metro-map figcaption {
+		margin-block-start: 0.5em;
+		color: var(--color-muted);
+		font-size: 0.85em;
+		text-align: center;
+	}
+
+	.metro-zoom {
+		position: absolute;
+		inset-block-start: 0.5em;
+		inset-inline-end: 0.5em;
+		display: grid;
+		gap: 0.25em;
+
+		& button {
+			inline-size: 2em;
+			block-size: 2em;
+			border: 1px solid var(--color-border);
+			border-radius: 0.3em;
+			background: var(--color-background);
+			color: var(--color-text-strong);
+			font: inherit;
+			line-height: 1;
+			cursor: pointer;
+		}
+
+		& button:disabled {
+			color: var(--color-muted);
+			cursor: default;
+		}
+	}
+
+	.metro-tooltip {
+		position: absolute;
+		inset-block-start: 0;
+		inset-inline-start: 0;
+		z-index: 1;
+		max-inline-size: min(20em, 80vw);
+		padding: 0.5em 0.75em;
+		border: 1px solid var(--color-border);
+		border-radius: 0.4em;
+		background: var(--color-background);
+		box-shadow: 0 0.25em 1em rgb(0 0 0 / 0.12);
+		color: var(--color-text-strong);
+		font-size: 0.9em;
+		line-height: 1.35;
+		text-align: start;
+		pointer-events: none;
+
+		& .metro-codes {
+			margin-inline-start: 0.5em;
+			color: var(--color-muted);
+			font-size: 0.85em;
+		}
+
+		& .metro-stations {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 0.1em 0;
+			margin: 0.35em 0 0;
+			padding: 0;
+			list-style: none;
+			color: var(--color-text);
+		}
+
+		& .metro-stations li:not(:last-child)::after {
+			content: "→";
+			margin-inline: 0.35em;
+			color: var(--color-muted);
+		}
+	}
+</style>

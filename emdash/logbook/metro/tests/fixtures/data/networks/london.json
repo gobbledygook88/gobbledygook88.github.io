@@ -1,0 +1,145 @@
+{
+	"city": "london",
+	"name": "London",
+	"style": "london",
+	"lines": [
+		{
+			"id": "northern",
+			"name": "Northern line",
+			"colour": "#000000",
+			"kind": "metro"
+		},
+		{
+			"id": "victoria",
+			"name": "Victoria line",
+			"colour": "#0098D4",
+			"kind": "metro"
+		},
+		{
+			"id": "fast",
+			"name": "Fast line",
+			"colour": "#FF0000",
+			"kind": "rail",
+			"passes": [
+				"south-wimbledon"
+			]
+		},
+		{
+			"id": "tram",
+			"name": "Tram",
+			"colour": "#5FB526",
+			"kind": "light"
+		}
+	],
+	"stations": [
+		{
+			"id": "morden",
+			"name": "Morden",
+			"lng": -0.195,
+			"lat": 51.402
+		},
+		{
+			"id": "south-wimbledon",
+			"name": "South Wimbledon",
+			"lng": -0.192,
+			"lat": 51.415
+		},
+		{
+			"id": "kennington",
+			"name": "Kennington",
+			"lng": -0.107,
+			"lat": 51.488
+		},
+		{
+			"id": "bank",
+			"name": "Bank",
+			"lng": -0.089,
+			"lat": 51.513
+		},
+		{
+			"id": "charing-cross",
+			"name": "Charing Cross",
+			"lng": -0.128,
+			"lat": 51.507
+		},
+		{
+			"id": "camden-town",
+			"name": "Camden Town",
+			"lng": -0.143,
+			"lat": 51.54
+		},
+		{
+			"id": "stockwell",
+			"name": "Stockwell",
+			"lng": -0.123,
+			"lat": 51.471
+		},
+		{
+			"id": "king-s-cross",
+			"name": "King's Cross St Pancras",
+			"lng": -0.125,
+			"lat": 51.53
+		}
+	],
+	"edges": [
+		{
+			"from": "morden",
+			"to": "south-wimbledon",
+			"lines": [
+				"northern",
+				"fast",
+				"tram"
+			]
+		},
+		{
+			"from": "south-wimbledon",
+			"to": "stockwell",
+			"lines": [
+				"northern",
+				"fast"
+			]
+		},
+		{
+			"from": "stockwell",
+			"to": "kennington",
+			"lines": [
+				"northern"
+			]
+		},
+		{
+			"from": "kennington",
+			"to": "bank",
+			"lines": [
+				"northern"
+			]
+		},
+		{
+			"from": "bank",
+			"to": "camden-town",
+			"lines": [
+				"northern"
+			]
+		},
+		{
+			"from": "kennington",
+			"to": "charing-cross",
+			"lines": [
+				"northern"
+			]
+		},
+		{
+			"from": "charing-cross",
+			"to": "camden-town",
+			"lines": [
+				"northern"
+			]
+		},
+		{
+			"from": "stockwell",
+			"to": "king-s-cross",
+			"lines": [
+				"victoria"
+			]
+		}
+	]
+}

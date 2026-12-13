@@ -61,7 +61,7 @@ and progress log live outside git in `.context/emdash-migration-plan.md` at the 
 | Blog post | `/blog/[slug]/` | `PostBody.astro`: Portable Text with `CodeBlock` (plain `<pre><code>` from the server; `scripts/code-highlighter.ts` colours it in the browser with highlight.js, Solarized Light, loaded only on pages with code) and `MathFormula` (`math` objects with a `latex` string, inline or block; KaTeX to MathML in `src/lib/math.ts`) |
 | Walks / Travel | `/walks/`, `/travel/` | Newest first (`EntryList.astro`); travel starts with a Logbook link |
 | Walk / trip | `/walks/[slug]/`, `/travel/[slug]/` | `components/trip/TripPage.astro`: sticky map (`RouteMap` + `scripts/route-map.ts`, Leaflet bundled, CARTO Voyager or faded OpenStreetMap tiles), headline video, route summary, then the story and `Waypoint`s. The map pins every waypoint with coordinates and enlarges the one the reader hovers over or taps. It's framed by the route once loaded, else the trip's centre, else fitted to the pins (with none of these, there's no map) |
-| Logbook | `/travel/logbook/` and `journeys/`, `places/`, `years/`, `regions/` | Five chapters (`src/pages/travel/logbook/`) sharing `components/logbook/LogbookLayout.astro`: chapter nav, next-chapter link, cross-document view transitions, and the shared styles. Static data, not CMS content: `src/lib/logbook.ts` reads `src/data/logbook-statistics.json` (the great rail journeys are hand-written in `src/data/great-rail-journeys.ts`); ink SVG maps (`public/travel/logbook/*.svg`, inlined by `SvgMap.astro` when scrolled near) and Leaflet layers for the zoomable maps (`LogbookMap.astro`: place clusters as orange count bubbles that zoom in when selected, the furthest places as orange pins), all built by `pnpm logbook build`. `scripts/logbook.ts` reveals sections, counts numbers up, plays the world map year by year (with a slider), draws flights and stacks rail stop names; the server renders the final state, and motion is off for `prefers-reduced-motion` |
+| Logbook | `/travel/logbook/` and `journeys/`, `places/`, `years/`, `regions/`, `metro/` | Six chapters (`src/pages/travel/logbook/`) sharing `components/logbook/LogbookLayout.astro`: chapter nav, next-chapter link, cross-document view transitions, and the shared styles. Static data, not CMS content: `src/lib/logbook.ts` reads `src/data/logbook-statistics.json` (the great rail journeys are hand-written in `src/data/great-rail-journeys.ts`); ink SVG maps (`public/travel/logbook/*.svg`, inlined by `SvgMap.astro` when scrolled near) and Leaflet layers for the zoomable maps (`LogbookMap.astro`: place clusters as orange count bubbles that zoom in when selected, the furthest places as orange pins), all built by `pnpm logbook build`. `scripts/logbook.ts` reveals sections, counts numbers up, plays the world map year by year (with a slider), draws flights and stacks rail stop names; the server renders the final state, and motion is off for `prefers-reduced-motion`. The last chapter, Metro maps, is only the transport maps of London, Hong Kong and its Light Rail (see below) |
 
 URLs must match the old site (`/<section>/<slug>/`, as set in each collection's `urlPattern`). The template's blog pages, styles and Inter/JetBrains fonts were removed.
 
@@ -114,6 +114,60 @@ kilometre when it holds fewer than 3, so no exact place is ever published. Only 
 Tests: `pnpm test:logbook` (node:test, `logbook/tests/`), which import small fixture exports into
 throwaway local databases and check what's stored; `enrich` runs against a fake Google Places
 (`startFakePlaces` in `logbook/tests/support.ts`, pointed at with `GOOGLE_PLACES_ORIGIN`).
+
+### Metro maps (logbook)
+
+`/travel/logbook/metro/` shows transport maps of London, Hong Kong and Hong Kong's Light Rail, one under another: every line pale,
+what I've ridden over it in full colour, stations I've visited at full strength. Each station and line is exactly
+where the operator's own map draws it (traced from TfL's and the MTR's published PDFs, the Light Rail from the MTR's
+own Light Rail route map, never placed or straightened
+by an algorithm), drawn in our own style. Pointing at or tapping a station shows its name; a ridden segment, its
+line and every station it stops at. Each opens zoomed in a little on the middle of its city. Pinch, double tap, the
+buttons or Ctrl/⌘ and the wheel zoom; at the starting zoom or wider, swipes and the wheel scroll the page past the
+map, and zoomed in further, dragging moves it (the mouse drags at any zoom) (`scripts/metro-map.ts`,
+`components/logbook/MetroMaps.astro`; each SVG loads when scrolled near). Everything is in `logbook/metro/` and
+nothing is built on the Worker:
+
+- `travelled/<city>.json`, kept by hand: `segments` (`{ "line": "Northern", "from": "Morden", "to": "Kennington" }`,
+  plus `"via": "<station>"` where a line could go more than one way) and `stations` visited. Names are matched
+  without case or punctuation. Segments may overlap or meet (a new ride can simply be added): the build joins each line's into the fewest stretches, split where branches part. Seeded from the Takeout's transit rides up
+  to Jan 2025. `pnpm metro build` checks it (listing every problem at once, with suggestions) and draws
+  `public/travel/logbook/metro-<city>.svg` and `src/data/metro-maps.json` (sizes). Run it after any change. A
+  segment on a line the map doesn't draw yet (Hong Kong's trams and Peak Tram, which have no official map to
+  trace) is left off, and the build says so. Light Rail segments name their route (`"line": "614"`).
+- `cities.ts`: each city's lines (operator names and colours, the OpenStreetMap route relations to read), where
+  the map starts (`start`), and its `trace` recipe: the ink each line is printed in on the operator's map, the
+  stroke widths that are lines, how it marks stations, and names it prints otherwise. Only cities with a recipe
+  are drawn (Tokyo, whose official map couldn't be had, isn't for now; its network and travelled list are kept).
+  London covers the Tube, DLR, Overground, Elizabeth line, trams and Thameslink; Hong Kong the MTR lines on its
+  system map; Hong Kong Light Rail (a city of its own, `hong-kong-light-rail`) each route as its own line, as its
+  route map draws them. Hong Kong's trams and Peak Tram stay in its network, undrawn, until there's a map to trace.
+- `networks/<city>.json`, written by `pnpm metro import <city>` (Overpass API, with mirrors; `--osm <file>`
+  for a saved answer): stations (English names) and edges between neighbouring stations with their lines.
+  Same-named stops within 600 m are one station (`renames` mends names, e.g. London St Pancras into King's Cross
+  St Pancras). Express lines run straight between the stations they stop at.
+- `layouts/<city>.json`, written by `pnpm metro trace <city> --pdf <operator's map>` (`trace.ts`, reading the PDF
+  with MuPDF in `reference.ts`), in the PDF's own points: each line as the runs the map draws in its ink, each
+  station as its ticks (a foot on the line and a tip), rings (with `links` for the bars joining them, or a pill's
+  two ends) or route badges (the Light Rail's numbered badge where a route ends). Which marker is which station:
+  each is matched to the name printed beside it (an interchange's rings joined by bars count as near their one
+  name; a tick points to its name). The MTR's PDFs have their names as outlines, not text: `--ocr` reads them off
+  pictures of the map (the whole map, and its lettering alone) with macOS's Vision framework (`ocr.swift`, macOS
+  only), keeping the longest run of words that names a station. Otherwise the layout so far is the hint (or
+  `--hints <JSON of id: [x, y]>`); Hong Kong's system map was traced that way and checked against `--ocr`. Markers are shared out per line
+  (Hungarian method), a station left over between two matched neighbours takes the one marker between them, a
+  stretch with an unmatched station is matched in order along the line, and a station a line calls at twice
+  (the Circle line's Paddingtons) takes a second marker joined to its first. It prints what to check: stations
+  with no marker, markers with no station, and a line running past another station's marker between neighbours
+  (fine for an express: the DLR past West India Quay). Stations beyond the map's edge (Thameslink to Bedford)
+  are left off quietly. A new edition of the operator's map: save its PDF (not in git; it's theirs), `trace`,
+  then `pnpm metro overlay <city> --pdf <file> --out <png>` lays our map over theirs to check by eye.
+- A new line, station or extension: add its route to `cities.ts` (and its ink to the recipe), `import`, `trace`,
+  `overlay`, `build`.
+
+Tests: `pnpm test:metro` (node:test, `logbook/metro/tests/`: a small London network and layout, a small Tube-style
+PDF drawn by `tests/reference-pdf.ts` to trace, and a saved Hong Kong Overpass answer); the page in
+`e2e/logbook.spec.ts`.
 
 ### Uploading a folder of photos
 

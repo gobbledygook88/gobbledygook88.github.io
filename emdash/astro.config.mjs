@@ -34,6 +34,7 @@ export default defineConfig({
 		"/travel/logbook/places": cached(),
 		"/travel/logbook/years": cached(),
 		"/travel/logbook/regions": cached(),
+		"/travel/logbook/metro": cached(),
 	},
 	image: {
 		layout: "constrained",

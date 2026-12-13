@@ -14,7 +14,28 @@ const CHAPTERS = [
 	{ path: "/travel/logbook/places/", heading: "Places", nav: "Places" },
 	{ path: "/travel/logbook/years/", heading: "Year by year", nav: "Year by year" },
 	{ path: "/travel/logbook/regions/", heading: "Region by region", nav: "Region by region" },
+	{ path: "/travel/logbook/metro/", heading: "Metro maps", nav: "Metro maps" },
 ];
+
+/**
+ * Where on screen to point at a part of the loaded metro map (a station, or a
+ * ridden segment) so that it, and nothing drawn over it, is under the pointer
+ */
+const pointAt = (page: Page, selector: string) =>
+	page.getByRole("figure", { name: "Transport map of London" }).locator("svg").evaluate((svg, selector) => {
+		for (const target of svg.querySelectorAll<SVGGraphicsElement>(selector)) {
+			const shape = target.querySelector<SVGGeometryElement>(".hit") ?? target.querySelector<SVGGeometryElement>("path, circle");
+			if (!shape) continue;
+			const length = shape.getTotalLength();
+			for (const fraction of [0.5, 0.3, 0.7, 0.2, 0.8, 0.4, 0.6, 0.1, 0.9]) {
+				const point = shape.getPointAtLength(length * fraction).matrixTransform(shape.getScreenCTM()!);
+				if (document.elementFromPoint(point.x, point.y)?.closest(selector) === target) {
+					return { x: point.x, y: point.y, name: target.dataset.name, line: target.dataset.line, stations: target.dataset.stations };
+				}
+			}
+		}
+		throw new Error(`Nothing to point at for ${selector}`);
+	}, selector);
 
 /** The names of the areas a loaded SVG map marks as visited, once each */
 const visitedOn = (page: Page, map: string) =>
@@ -362,7 +383,8 @@ test.describe("Logbook", () => {
 			}
 		});
 
-		test("downloads each map only when the reader scrolls to it", async ({ page }) => {
+		test("downloads each map only when the reader scrolls to it", async ({ page, isMobile }) => {
+			test.skip(isMobile, "On a phone the maps are short enough that both are near the top");
 			const maps: string[] = [];
 			page.on("request", (request) => {
 				if (request.url().endsWith(".svg")) maps.push(new URL(request.url()).pathname);
@@ -374,6 +396,105 @@ test.describe("Logbook", () => {
 
 			await page.getByRole("figure", { name: "Map of US states visited" }).scrollIntoViewIfNeeded();
 			await expect.poll(() => maps).toContain("/travel/logbook/us-states.svg");
+		});
+	});
+
+	test.describe("metro maps", () => {
+		const london = (page: Page) => page.getByRole("figure", { name: "Transport map of London" });
+
+		test("shows a transport map of each city, one under another", async ({ page }) => {
+			await page.goto("/travel/logbook/metro/");
+
+			await expect(page.getByRole("heading", { level: 2 })).toHaveText(["London", "Hong Kong", "Hong Kong Light Rail"]);
+			for (const city of ["London", "Hong Kong", "Hong Kong Light Rail"]) {
+				const map = page.getByRole("figure", { name: `Transport map of ${city}`, exact: true });
+				await map.scrollIntoViewIfNeeded();
+				await expect(map.locator("svg")).toBeVisible();
+			}
+		});
+
+		test("downloads each map only when the reader scrolls to it", async ({ page, isMobile }) => {
+			test.skip(isMobile, "On a phone the maps are short enough that they are all near the top");
+			const maps: string[] = [];
+			page.on("request", (request) => {
+				if (request.url().includes("/metro-")) maps.push(new URL(request.url()).pathname);
+			});
+
+			// A short window, so Hong Kong's map starts well below it
+			await page.setViewportSize({ width: 1280, height: 480 });
+			await page.goto("/travel/logbook/metro/");
+			await expect.poll(() => maps).toContain("/travel/logbook/metro-london.svg");
+			expect(maps).not.toContain("/travel/logbook/metro-hong-kong.svg");
+
+			await page.getByRole("figure", { name: "Transport map of Hong Kong", exact: true }).scrollIntoViewIfNeeded();
+			await expect.poll(() => maps).toContain("/travel/logbook/metro-hong-kong.svg");
+		});
+
+		test("names a station when it's pointed at or tapped", async ({ page }) => {
+			await page.goto("/travel/logbook/metro/");
+			await expect(london(page).locator("svg")).toBeVisible();
+
+			const station = await pointAt(page, ".station.visited");
+			await page.mouse.click(station.x, station.y);
+
+			await expect(london(page).getByRole("status")).toHaveText(station.name!);
+		});
+
+		test("lists every station along a ridden segment when it's pointed at or tapped", async ({ page }) => {
+			await page.goto("/travel/logbook/metro/");
+			await expect(london(page).locator("svg")).toBeVisible();
+
+			const segment = await pointAt(page, ".segment");
+			await page.mouse.click(segment.x, segment.y);
+
+			const tooltip = london(page).getByRole("status");
+			await expect(tooltip.getByText(segment.line!, { exact: true })).toBeVisible();
+			await expect(tooltip.getByRole("listitem")).toHaveText(segment.stations!.split("|"));
+		});
+
+		test("starts zoomed in on the middle of the city, and comes back there", async ({ page }) => {
+			await page.goto("/travel/logbook/metro/");
+			const map = london(page).locator("svg");
+			await expect(map).toBeVisible();
+			const start = await map.getAttribute("data-start");
+			await expect(map).toHaveAttribute("viewBox", start!);
+
+			await london(page).getByRole("button", { name: "Zoom in" }).click();
+			await expect(map).not.toHaveAttribute("viewBox", start!);
+
+			await london(page).getByRole("button", { name: "Back to the start" }).click();
+			await expect(map).toHaveAttribute("viewBox", start!);
+		});
+
+		test("zooms out to the whole map", async ({ page }) => {
+			await page.goto("/travel/logbook/metro/");
+			const map = london(page).locator("svg");
+			await expect(map).toBeVisible();
+			const zoomOut = london(page).getByRole("button", { name: "Zoom out" });
+
+			while (await zoomOut.isEnabled()) await zoomOut.click();
+
+			const [, , width, height] = (await map.getAttribute("viewBox"))!.split(" ").map(Number);
+			const whole = await map.evaluate((svg) => {
+				const [, , w, h] = svg.dataset.start!.split(" ").map(Number);
+				return { w, h };
+			});
+			expect(width).toBeGreaterThan(whole.w);
+			expect(height).toBeGreaterThan(whole.h);
+		});
+
+		test("lets the page scroll past a map that isn't zoomed in further than it starts", async ({ page }) => {
+			await page.goto("/travel/logbook/metro/");
+			const map = london(page).locator("svg");
+			await expect(map).toBeVisible();
+			const whole = await map.getAttribute("viewBox");
+			const box = (await london(page).boundingBox())!;
+
+			await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+			await page.mouse.wheel(0, 400);
+
+			await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+			await expect(map).toHaveAttribute("viewBox", whole!);
 		});
 	});
 
