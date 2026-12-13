@@ -6,7 +6,7 @@
 import type { Boundaries } from "../boundaries.ts";
 import { kilometresBetween, maxBy, minBy, placeNamer, round, sum } from "./geography.ts";
 import type { Country, History, Journey, Place } from "./history.ts";
-import { railJourneys, trainJourneys } from "./rail.ts";
+import { railSummary, trainJourneys } from "./rail.ts";
 import { walkingByDay, walkingYears } from "./walking.ts";
 import { KINDS, type Kind, kindOf, mainTypeOf, pluralLabel } from "./kinds.ts";
 import type { PublicPlace } from "./public-places.ts";
@@ -82,7 +82,7 @@ export function computeStatistics(
 				.sort((a, b) => b.kilometres - a.kilometres)
 				.slice(0, 5)
 				.map(({ date, from, to, kilometres }) => ({ date, from, to, kilometres })),
-			trains: railJourneys(history, boundaries).summary,
+			trains: railSummary(history),
 			walking: walkingYears(walkingByDay(history.journeys)),
 		},
 		places: {

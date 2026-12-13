@@ -199,51 +199,12 @@ describe("building the logbook pages' data", () => {
 	});
 
 	describe("trains", () => {
-		test("joins a train's legs into one journey, with the stations it stopped at", async () => {
+		test("joins a train's legs into one journey", async () => {
 			const { trains } = (await statistics()).journeys;
 
 			// London's short hop, the Toronto to Winnipeg train (in three legs, the last of which Google
 			// took for a car, ending at Winnipeg's station), and a hop the next day
-			assert.equal(trains.journeys, 3);
-			assert.equal(trains.kilometres, 1900);
-			assert.deepEqual(trains.great, [
-				{
-					date: "2026-08-10",
-					from: "Toronto",
-					to: "Winnipeg",
-					kilometres: 1800,
-					hours: 29,
-					stops: [
-						{ name: "Toronto", kilometres: 0 },
-						{ name: "Sudbury", kilometres: 400, minutes: 30 },
-						{ name: "Winnipeg", kilometres: 1800 },
-					],
-				},
-			]);
-		});
-
-		test("draws each great rail journey's route and stops on a map of its own", async () => {
-			const map = await layerFile("rail-journey-1.svg");
-
-			assert.equal([...map.matchAll(/class="rail"/g)].length, 1);
-			assert.deepEqual([...map.matchAll(/<circle class="stop"[^>]*><title>([^<]+)</g)].map(([, name]) => name), [
-				"Toronto",
-				"Sudbury",
-				"Winnipeg",
-			]);
-		});
-
-		test("draws every train journey on the rail map of its region, in the same line", async () => {
-			const { maps } = await statistics();
-			const routes = async (map: string) => [...(await layerFile(map)).matchAll(/<path class="rail"/g)].length;
-
-			// London's hop is in Britain (and Europe); Canada's trains are on neither, nor in Japan
-			assert.deepEqual(
-				[maps["rail-britain"].journeys, maps["rail-europe"].journeys, maps["rail-japan"].journeys],
-				[1, 1, 0],
-			);
-			assert.equal(await routes("rail-britain.svg"), 1);
-			assert.doesNotMatch(await layerFile("rail-britain.svg"), /stroke-width|class="rail [a-z]/);
+			assert.deepEqual(trains, { journeys: 3, kilometres: 1900 });
 		});
 	});
 

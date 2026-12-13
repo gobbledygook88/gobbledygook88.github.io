@@ -3,34 +3,15 @@
 import Bars from "../../../components/logbook/Bars.astro";
 import Figures from "../../../components/logbook/Figures.astro";
 import LogbookLayout from "../../../components/logbook/LogbookLayout.astro";
+import RailJourney from "../../../components/logbook/RailJourney.astro";
 import SvgMap from "../../../components/logbook/SvgMap.astro";
+import { GREAT_RAIL_JOURNEYS } from "../../../data/great-rail-journeys";
 import { formatDate, formatMonth, formatNumber, statistics } from "../../../lib/logbook";
 
 type MapName = keyof typeof statistics.maps;
 
 const { totals, journeys } = statistics;
 
-const RAIL_REGIONS = [
-	{ name: "rail-britain", region: "Britain" },
-	{ name: "rail-europe", region: "Europe" },
-	{ name: "rail-japan", region: "Japan" },
-] as const;
-
-type GreatJourney = (typeof journeys.trains.great)[number];
-const journeyName = (train: GreatJourney) =>
-	"via" in train && train.via ? `${train.from} to ${train.via} and back` : `${train.from} to ${train.to}`;
-
-/** 29 → "1 day 5 hours" */
-function formatHours(hours: number) {
-	const [days, rest] = [Math.floor(hours / 24), Math.round(hours % 24)];
-	const plural = (count: number, unit: string) => `${count} ${unit}${count === 1 ? "" : "s"}`;
-	if (days === 0) return plural(Math.max(1, rest), "hour");
-	return rest === 0 ? plural(days, "day") : `${plural(days, "day")} ${plural(rest, "hour")}`;
-}
-
-/** 150 → "2 h 30 min" */
-const formatMinutes = (minutes: number) =>
-	minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h${minutes % 60 ? ` ${minutes % 60} min` : ""}`;
 /** Ways of travelling too rare for a bar of their own go together under "Other" */
 const SMALLEST_MODE_KM = 100;
 const modes = journeys.modes.filter(({ kilometres }) => kilometres >= SMALLEST_MODE_KM);
@@ -156,53 +137,13 @@ const travelledTo = 64 + (560 - 64) * Math.min(moonShare, 1.1);
 		<h3 id="great-rail-journeys">Great rail journeys</h3>
 		<ol class="great-journeys" aria-labelledby="great-rail-journeys">
 			{
-				journeys.trains.great.map((train, index) => (
+				GREAT_RAIL_JOURNEYS.map((journey) => (
 					<li data-reveal>
-						<article aria-label={journeyName(train)}>
-							<header>
-								<h4>{journeyName(train)}</h4>
-								<p class="detail">
-									{formatNumber(train.kilometres)} km · {formatHours(train.hours)} ·{" "}
-									{formatMonth(train.date.slice(0, 7))}
-								</p>
-							</header>
-							<ol class="line" aria-label={`Stops from ${train.from}`}>
-								{train.stops.map((stop, stopIndex) => (
-									<li class:list={{ end: stopIndex === 0 || stopIndex === train.stops.length - 1 }}>
-										<span class="stop-name">{stop.name}</span>
-										<span class="stop-detail">
-											{formatNumber(stop.kilometres)} km
-											{"minutes" in stop && stop.minutes !== undefined && ` · ${formatMinutes(stop.minutes)} stop`}
-										</span>
-									</li>
-								))}
-							</ol>
-							<div class="journey-map">
-								<SvgMap
-									name={`rail-journey-${index + 1}` as MapName}
-									label={`Map of the train from ${train.from} to ${train.to}`}
-									variant="rail"
-								/>
-							</div>
-						</article>
+						<RailJourney journey={journey} />
 					</li>
 				))
 			}
 		</ol>
-
-		<h3 id="rail-maps">Rail maps</h3>
-		<p>Every train journey I've taken in Britain, Europe and Japan, once each however often.</p>
-		<div class="rail-maps">
-			{
-				RAIL_REGIONS.map(({ name, region }) => (
-					<div class={name}>
-						<SvgMap name={name} label={`Rail map of ${region}`} variant="rail">
-							{region} · {formatNumber(statistics.maps[name].journeys)} journeys
-						</SvgMap>
-					</div>
-				))
-			}
-		</div>
 	</section>
 
 	<section aria-labelledby="on-foot">
@@ -344,107 +285,10 @@ const travelledTo = 64 + (560 - 64) * Math.min(moonShare, 1.1);
 
 	.great-journeys {
 		display: grid;
-		gap: 3em;
+		gap: 3.5em;
 		margin: 1.5em 0;
 		padding: 0;
 		list-style: none;
-		text-align: start;
-
-		& article {
-			display: grid;
-			grid-template-areas: "header" "line" "map";
-			gap: 1em 2em;
-
-			@media (min-width: 44em) {
-				grid-template-columns: minmax(14em, 1fr) 1.4fr;
-				grid-template-areas: "header header" "line map";
-			}
-		}
-
-		& header {
-			grid-area: header;
-		}
-
-		& h4 {
-			margin: 0;
-			font-size: 1.2em;
-		}
-
-		& .detail {
-			margin: 0.25em 0 0;
-			color: var(--color-muted);
-			max-inline-size: none;
-		}
-
-		& .journey-map {
-			grid-area: map;
-		}
-	}
-
-	/* A metro-style line: the ends as filled dots, the stops between as rings */
-	.line {
-		grid-area: line;
-		align-self: start;
-		position: relative;
-		margin: 0;
-		padding: 0;
-		list-style: none;
-
-		& li {
-			position: relative;
-			display: grid;
-			padding-block: 0.35em;
-			padding-inline-start: 2em;
-
-			&::before {
-				content: "";
-				position: absolute;
-				inset-block-start: 0.55em;
-				inset-inline-start: 0.2em;
-				inline-size: 0.6em;
-				block-size: 0.6em;
-				border: 3px solid var(--color-accent);
-				border-radius: 50%;
-				background: var(--color-background);
-				z-index: 1;
-			}
-		}
-
-		/* The line from each stop to the next, so it ends at the last */
-		& li:not(:last-child)::after {
-			content: "";
-			position: absolute;
-			inset-block: 1em -1em;
-			inset-inline-start: 0.45em;
-			inline-size: 3px;
-			background: var(--color-accent);
-		}
-
-		& li.end::before {
-			background: var(--color-accent);
-		}
-
-		& li.end .stop-name {
-			color: var(--color-text-strong);
-		}
-
-		& .stop-detail {
-			color: var(--color-muted);
-			font-size: 0.85em;
-		}
-	}
-
-	.rail-maps {
-		display: grid;
-		gap: 0 2em;
-
-		@media (min-width: 44em) {
-			grid-template-columns: 1fr 1fr;
-
-			& .rail-europe {
-				grid-column: 1 / -1;
-			}
-		}
 	}
 
 	.walking-key {

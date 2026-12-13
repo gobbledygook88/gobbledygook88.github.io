@@ -282,23 +282,6 @@ const title = index === 0 ? "Logbook" : `${current.title}: Logbook`;
 			}
 		}
 
-		/* Train routes, every one in the same line */
-		&[data-variant="rail"] {
-			& .rail {
-				fill: none;
-				stroke: var(--visited);
-				stroke-width: 1.6;
-				stroke-linecap: round;
-				stroke-linejoin: round;
-			}
-
-			& .stop {
-				fill: var(--visited);
-				stroke: var(--paper);
-				stroke-width: 1.5;
-			}
-		}
-
 		/* A year of walking: a square a day, darker the further I walked */
 		&[data-variant="walking"] {
 			margin-block: 0.5em 0;
