@@ -19,6 +19,7 @@ const EXPORTS = [
 	"timeline-regular.json",
 	"timeline-rail.json",
 	"garmin",
+	"manual-journeys.json",
 ].map(fixture);
 
 describe("building the logbook pages' data", () => {
@@ -49,11 +50,11 @@ describe("building the logbook pages' data", () => {
 		test("counts the countries and continents visited, with Hong Kong as its own country", async () => {
 			const { totals, continents } = await statistics();
 
-			assert.equal(totals.countries, 6);
+			assert.equal(totals.countries, 7);
 			assert.equal(totals.continents, 3);
 			assert.deepEqual(continents, [
+				{ name: "Europe", countries: ["Finland", "Switzerland", "United Kingdom"] },
 				{ name: "Asia", countries: ["Hong Kong", "Japan"] },
-				{ name: "Europe", countries: ["Finland", "United Kingdom"] },
 				{ name: "North America", countries: ["Canada", "United States of America"] },
 			]);
 		});
@@ -67,6 +68,8 @@ describe("building the logbook pages' data", () => {
 					["United Kingdom", "2014-03"],
 					// Only the watch was there: a walk in Helsinki on a day Google recorded nothing
 					["Finland", "2014-06"],
+					// Only in the journeys added by hand: a flight to Geneva
+					["Switzerland", "2014-06"],
 					["Canada", "2026-08"],
 					["United States of America", "2026-10"],
 					["Hong Kong", "2026-11"],
@@ -83,6 +86,7 @@ describe("building the logbook pages' data", () => {
 				"Finland",
 				"Hong Kong",
 				"Japan",
+				"Switzerland",
 				"United Kingdom",
 				"United States of America",
 			]);
@@ -174,26 +178,31 @@ describe("building the logbook pages' data", () => {
 		test("adds up the distance travelled each way", async () => {
 			const { totals, journeys } = await statistics();
 
-			assert.equal(totals.kilometres, 12870);
+			assert.equal(totals.kilometres, 14518);
 			assert.deepEqual(
 				journeys.modes.map(({ label, kilometres }: { label: string; kilometres: number }) => [label, kilometres]),
 				[
-					["Flying", 10600],
-					["Train", 1500],
+					["Flying", 12107],
+					["Train", 1641],
 					["Car", 400],
 					// A 20-minute "car" journey of 337 km is a glitch, not a flight
 					["Not sure", 337],
 					["Walking", 33],
 				],
 			);
-			assert.equal(journeys.earth_laps, 0.3);
+			assert.equal(journeys.earth_laps, 0.4);
 		});
 
 		test("names the flights by the cities at each end, and draws them on the world map", async () => {
 			const { totals, journeys } = await statistics();
 
-			assert.equal(totals.flights, 1);
-			assert.deepEqual(journeys.longest_flights, [{ date: "2026-10-31", from: "London", to: "Hong Kong", kilometres: 9631 }]);
+			assert.equal(totals.flights, 3);
+			assert.deepEqual(journeys.longest_flights, [
+				{ date: "2026-10-31", from: "London", to: "Hong Kong", kilometres: 9631 },
+				// Added by hand
+				{ date: "2014-06-21", from: "London", to: "Geneva", kilometres: 754 },
+				{ date: "2014-06-23", from: "Geneva", to: "London", kilometres: 754 },
+			]);
 			assert.match(await layerFile("world.svg"), /<path class="flight" data-year="2026" d="M[^"]+"><title>London to Hong Kong, 2026<\/title>/);
 		});
 	});
@@ -203,8 +212,8 @@ describe("building the logbook pages' data", () => {
 			const { trains } = (await statistics()).journeys;
 
 			// London's short hop, the Toronto to Winnipeg train (in three legs, the last of which Google
-			// took for a car, ending at Winnipeg's station), and a hop the next day
-			assert.deepEqual(trains, { journeys: 3, kilometres: 1900 });
+			// took for a car, ending at Winnipeg's station), a hop the next day, and the two added by hand
+			assert.deepEqual(trains, { journeys: 5, kilometres: 2041 });
 		});
 	});
 
@@ -253,11 +262,11 @@ describe("building the logbook pages' data", () => {
 				visits: 11,
 				places: 4,
 				new_places: 4,
-				kilometres: 1033,
-				flights: 0,
-				trains: 0,
-				countries: ["Finland", "United Kingdom"],
-				new_countries: ["United Kingdom", "Finland"],
+				kilometres: 2681,
+				flights: 2,
+				trains: 2,
+				countries: ["Finland", "Switzerland", "United Kingdom"],
+				new_countries: ["United Kingdom", "Finland", "Switzerland"],
 				months: [0, 0, 4, 0, 0, 7, 0, 0, 0, 0, 0, 0],
 			});
 		});
@@ -287,8 +296,8 @@ describe("building the logbook pages' data", () => {
 
 			assert.deepEqual(regions, {
 				// Surrey only from a hike on the watch, on a day Google recorded nothing
-				uk_counties: ["Brighton and Hove", "Camden", "Hillingdon", "Merton", "Surrey"],
-				london_boroughs: ["Camden", "Hillingdon", "Merton"],
+				uk_counties: ["Brighton and Hove", "Camden", "Hillingdon", "Lambeth", "Merton", "Surrey"],
+				london_boroughs: ["Camden", "Hillingdon", "Lambeth", "Merton"],
 				city_of_london: false,
 				us_states: ["Nevada"],
 				// The Peak, and two places in Mong Kok

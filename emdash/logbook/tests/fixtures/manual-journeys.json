@@ -1,0 +1,16 @@
+{
+	"places": {
+		"Heathrow": [51.47, -0.4543],
+		"Geneva Airport": [46.2381, 6.1089],
+		"Geneva": [46.2106, 6.143],
+		"Montreux": [46.4352, 6.91],
+		"London Waterloo": [51.5032, -0.1123],
+		"Guildford": [51.2369, -0.5803]
+	},
+	"journeys": [
+		{ "mode": "train", "from": "London Waterloo", "to": "Guildford", "start": "2014-06-14T07:50+01:00", "end": "2014-06-14T08:30+01:00" },
+		{ "mode": "flight", "from": "Heathrow", "to": "Geneva Airport", "start": "2014-06-21T08:00+01:00", "end": "2014-06-21T10:45+02:00" },
+		{ "mode": "train", "from": "Geneva", "to": "Montreux", "start": "2014-06-21T13:00+02:00", "end": "2014-06-21T14:05+02:00", "kilometres": 88 },
+		{ "mode": "flight", "from": "Geneva Airport", "to": "Heathrow", "start": "2014-06-23T18:00+02:00", "end": "2014-06-23T18:50+01:00" }
+	]
+}

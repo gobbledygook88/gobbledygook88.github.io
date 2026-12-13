@@ -11,6 +11,7 @@ const takeout = fixture("takeout");
 const julyExport = fixture("timeline-july.json");
 const augustExport = fixture("timeline-august.json");
 const garminArchive = fixture("garmin");
+const manualJourneys = fixture("manual-journeys.json");
 
 describe("importing the old Google Takeout", () => {
 	test("records every visit, including visits inside another place", async () => {
@@ -160,7 +161,7 @@ describe("importing the phone's Timeline export", () => {
 test("refuses a file that isn't location history", async () => {
 	const database = await newDatabase();
 
-	await assert.rejects(importInto(database, fixture("not-location-history.json")), /isn't a Google location history export/);
+	await assert.rejects(importInto(database, fixture("not-location-history.json")), /isn't a location history export or a file of journeys added by hand/);
 });
 
 
@@ -251,6 +252,54 @@ describe("importing a Garmin Connect archive", () => {
 		await importInto(database, garminArchive);
 
 		assert.deepEqual(await counts(database), { ...before, journeys: Number(before.journeys) + 5 });
+	});
+});
+
+describe("importing journeys added by hand", () => {
+	test("records each journey with its local time, and estimates how far it went", async () => {
+		const database = await newDatabase();
+		await importInto(database, manualJourneys);
+
+		assert.deepEqual(
+			await query(
+				database,
+				`SELECT source, mode, start_time, end_time, utc_offset_minutes, distance_metres, end_latitude, end_longitude
+				FROM journeys WHERE start_time LIKE '2014-06-21%' ORDER BY start_time`,
+			),
+			[
+				// A flight goes the shortest way
+				{
+					source: "manual",
+					mode: "flight",
+					start_time: "2014-06-21T07:00:00.000Z",
+					end_time: "2014-06-21T08:45:00.000Z",
+					utc_offset_minutes: 60,
+					distance_metres: 753_721,
+					end_latitude: 46.2381,
+					end_longitude: 6.1089,
+				},
+				// How far it went, when given
+				{
+					source: "manual",
+					mode: "train",
+					start_time: "2014-06-21T11:00:00.000Z",
+					end_time: "2014-06-21T12:05:00.000Z",
+					utc_offset_minutes: 120,
+					distance_metres: 88_000,
+					end_latitude: 46.4352,
+					end_longitude: 6.91,
+				},
+			],
+		);
+	});
+
+	test("takes a train 1.2 times as far as the crow flies", async () => {
+		const database = await newDatabase();
+		await importInto(database, manualJourneys);
+
+		const [{ distance_metres }] = await query(database, "SELECT distance_metres FROM journeys WHERE start_time LIKE '2014-06-14%'");
+		// Waterloo to Guildford: 44 km as the crow flies
+		assert.equal(Math.round(Number(distance_metres) / 1000), 53);
 	});
 });
 
