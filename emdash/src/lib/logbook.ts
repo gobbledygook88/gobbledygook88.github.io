@@ -26,6 +26,8 @@ export const COUNTRIES_PER_CONTINENT: Record<string, number> = {
 export const UK_COUNTIES = 218;
 export const LONDON_BOROUGHS = 32;
 export const US_STATES = 50;
+export const HK_DISTRICTS = 18;
+export const JAPAN_PREFECTURES = 47;
 
 export const formatNumber = (value: number) => value.toLocaleString("en-GB");
 
@@ -48,7 +50,7 @@ const monthIndex = (month: string) => Number(month.slice(0, 4)) * 12 + Number(mo
 export const inGap = (month: string) =>
 	statistics.coverage.gaps.some(({ from, to }) => month >= from && month <= to);
 
-const { totals, journeys, places, regions } = statistics;
+const { totals, journeys, places } = statistics;
 
 export const CHAPTERS: Chapter[] = [
 	{
@@ -73,7 +75,7 @@ export const CHAPTERS: Chapter[] = [
 	},
 	{
 		href: "/travel/logbook/regions/",
-		title: "Closer to home",
-		teaser: `${regions.uk_counties.length} UK counties and ${regions.london_boroughs.length} London boroughs`,
+		title: "Region by region",
+		teaser: "Counties, states and prefectures – can we visit them all?",
 	},
 ];

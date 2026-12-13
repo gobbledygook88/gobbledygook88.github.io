@@ -1374,6 +1374,33 @@
 			"New York",
 			"Texas",
 			"Utah"
+		],
+		"hk_districts": [
+			"Islands",
+			"Kowloon City",
+			"Sai Kung",
+			"Sha Tin",
+			"Tuen Mun",
+			"Wan Chai",
+			"Wong Tai Sin",
+			"Yau Tsim Mong",
+			"Yuen Long"
+		],
+		"japan_prefectures": [
+			"Chiba",
+			"Fukuoka",
+			"Hiroshima",
+			"Hyogo",
+			"Ishikawa",
+			"Iwate",
+			"Kanagawa",
+			"Kumamoto",
+			"Kyoto",
+			"Niigata",
+			"Osaka",
+			"Saitama",
+			"Shizuoka",
+			"Tokyo"
 		]
 	},
 	"maps": {
@@ -1392,6 +1419,14 @@
 		"us-states": {
 			"width": 600,
 			"height": 373
+		},
+		"hk-districts": {
+			"width": 600,
+			"height": 437
+		},
+		"japan-prefectures": {
+			"width": 600,
+			"height": 671
 		},
 		"walking-2013": {
 			"width": 719,

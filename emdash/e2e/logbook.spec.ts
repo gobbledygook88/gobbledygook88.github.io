@@ -13,7 +13,7 @@ const CHAPTERS = [
 	{ path: "/travel/logbook/journeys/", heading: "Journeys", nav: "Journeys" },
 	{ path: "/travel/logbook/places/", heading: "Places", nav: "Places" },
 	{ path: "/travel/logbook/years/", heading: "Year by year", nav: "Year by year" },
-	{ path: "/travel/logbook/regions/", heading: "Closer to home", nav: "Closer to home" },
+	{ path: "/travel/logbook/regions/", heading: "Region by region", nav: "Region by region" },
 ];
 
 /** The names of the areas a loaded SVG map marks as visited, once each */
@@ -333,8 +333,8 @@ test.describe("Logbook", () => {
 		});
 	});
 
-	test.describe("closer to home", () => {
-		test("counts and maps the UK counties, London boroughs and US states", async ({ page }) => {
+	test.describe("region by region", () => {
+		test("counts and maps the UK counties, London boroughs, US states, Hong Kong districts and Japanese prefectures", async ({ page }) => {
 			await page.goto("/travel/logbook/regions/");
 
 			await expect(
@@ -346,11 +346,15 @@ test.describe("Logbook", () => {
 				),
 			).toBeVisible();
 			await expect(page.getByText(`I have visited ${stats.regions.us_states.length} out of 50 states.`)).toBeVisible();
+			await expect(page.getByText(`I have visited ${stats.regions.hk_districts.length} out of 18 districts.`)).toBeVisible();
+			await expect(page.getByText(`I have visited ${stats.regions.japan_prefectures.length} out of 47 prefectures.`)).toBeVisible();
 			await expect(page.getByText("Which ones")).toHaveCount(0);
 
 			for (const [map, visited] of [
 				["Map of UK counties visited", stats.regions.uk_counties.length],
 				["Map of US states visited", stats.regions.us_states.length],
+				["Map of Hong Kong districts visited", stats.regions.hk_districts.length],
+				["Map of Japanese prefectures visited", stats.regions.japan_prefectures.length],
 			] as const) {
 				await page.getByRole("figure", { name: map }).scrollIntoViewIfNeeded();
 				await expect(page.getByRole("figure", { name: map }).locator("svg")).toBeVisible();

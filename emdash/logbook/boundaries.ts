@@ -9,6 +9,14 @@
  * - uk-counties.geojson: ONS counties and unitary authorities, December 2024
  * - london-boroughs.geojson: London's 32 boroughs and the City of London
  * - us-states.geojson: the 50 states, DC and Puerto Rico
+ * - hk-districts.geojson: Hong Kong's 18 districts, from the Census and
+ *   Statistics Department's 2021 census boundaries (DATA.GOV.HK, which
+ *   follow the coast), cut down to a name, coordinates to 5 decimal places
+ *   and outlines simplified to about 10 m
+ * - japan-prefectures.geojson: Japan's 47 prefectures from geoBoundaries
+ *   (gbOpen JPN ADM1, from OpenStreetMap, ODbL: © OpenStreetMap
+ *   contributors), cut down to a name without "Prefecture", coordinates to
+ *   4 decimal places and outlines simplified to about 150 m, without islets
  * - cities.geojson: Natural Earth 1:50m populated places (v5.1.2), cut down
  *   to a name, country code and population, for naming the ends of flights
  */
@@ -58,23 +66,34 @@ async function readCities(): Promise<City[]> {
 }
 
 export async function readBoundaries() {
-	const [countries, ukCounties, londonBoroughs, usStates, cities] = await Promise.all([
+	const [countries, ukCounties, londonBoroughs, usStates, hkDistricts, japanPrefectures, cities] = await Promise.all([
 		readBoundary("countries.geojson", "code"),
 		readBoundary("uk-counties.geojson", "CTYUA24NM"),
 		readBoundary("london-boroughs.geojson", "name"),
 		readBoundary("us-states.geojson", "name"),
+		readBoundary("hk-districts.geojson", "name"),
+		readBoundary("japan-prefectures.geojson", "name"),
 		readCities(),
 	]);
-	return { countries, ukCounties, londonBoroughs, usStates, cities };
+	return { countries, ukCounties, londonBoroughs, usStates, hkDistricts, japanPrefectures, cities };
 }
 
 export type Boundaries = Awaited<ReturnType<typeof readBoundaries>>;
 
-/** The UK county, London borough and US state a point is in, given the country it's known to be in (if it is) */
+/**
+ * The UK county, London borough, US state, Hong Kong district and Japanese
+ * prefecture a point is in, given the country it's known to be in (if it is)
+ */
 export function regionsAt(
 	point: Coordinates,
 	countryCode: string | null | undefined,
-	{ ukCounties, londonBoroughs, usStates }: Pick<Boundaries, "ukCounties" | "londonBoroughs" | "usStates">,
+	{
+		ukCounties,
+		londonBoroughs,
+		usStates,
+		hkDistricts,
+		japanPrefectures,
+	}: Pick<Boundaries, "ukCounties" | "londonBoroughs" | "usStates" | "hkDistricts" | "japanPrefectures">,
 ) {
 	const ukCounty = areaContaining(ukCounties.areas, point, { inCountry: countryCode === "GB" });
 	// London's boroughs are also its unitary authorities, so a borough on the
@@ -83,5 +102,7 @@ export function regionsAt(
 		areaContaining(londonBoroughs.areas, point, { inCountry: false }) ??
 		londonBoroughs.areas.find((borough) => borough.name === ukCounty)?.name;
 	const usState = areaContaining(usStates.areas, point, { inCountry: countryCode === "US" });
-	return { ukCounty, londonBorough, usState };
+	const hkDistrict = areaContaining(hkDistricts.areas, point, { inCountry: countryCode === "HK" });
+	const japanPrefecture = areaContaining(japanPrefectures.areas, point, { inCountry: countryCode === "JP" });
+	return { ukCounty, londonBorough, usState, hkDistrict, japanPrefecture };
 }
