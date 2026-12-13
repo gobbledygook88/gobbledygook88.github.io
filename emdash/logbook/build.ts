@@ -18,7 +18,7 @@ import { type Database, migrate } from "./database.ts";
 import { type History, readHistory } from "./page-data/history.ts";
 import { placeClusters } from "./page-data/place-clusters.ts";
 import { type PublicPlace, publicPlaces } from "./page-data/public-places.ts";
-import { type Statistics, computeStatistics, flightsIn } from "./page-data/statistics.ts";
+import { type Statistics, computeStatistics, coverageOf, flightsIn } from "./page-data/statistics.ts";
 import { railJourneys } from "./page-data/rail.ts";
 import {
 	RAIL_REGIONS,
@@ -92,11 +92,13 @@ function railMaps(statistics: Statistics, history: History, boundaries: Boundari
 	return { ...regions, ...journeys };
 }
 
-/** A calendar of walking for each year */
+/** A calendar of walking for each year: a month has no record only if neither Google nor the watch recorded anything in it */
 function walkingCalendars(statistics: Statistics, history: History) {
 	const days = walkingByDay(history.journeys);
-	const lastDate = [...history.visits, ...history.journeys].reduce((last, { date }) => (date > last ? date : last), "");
-	const inGap = (month: string) => statistics.coverage.gaps.some(({ from, to }) => month >= from && month <= to);
+	const records = [...history.visits, ...history.journeys];
+	const lastDate = records.reduce((last, { date }) => (date > last ? date : last), "");
+	const { gaps } = coverageOf(records);
+	const inGap = (month: string) => gaps.some(({ from, to }) => month >= from && month <= to);
 	return Object.fromEntries(
 		statistics.journeys.walking.map(({ year }) => [`walking-${year}`, walkingCalendar(year, days, { lastDate, inGap })]),
 	);

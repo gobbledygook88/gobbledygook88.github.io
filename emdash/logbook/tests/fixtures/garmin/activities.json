@@ -1,0 +1,90 @@
+[
+	{
+		"activityId": 1007,
+		"activityName": "Helsinki Walking",
+		"activityType": { "typeKey": "walking" },
+		"startTimeGMT": "2014-06-20 07:00:00",
+		"startTimeLocal": "2014-06-20 10:00:00",
+		"duration": 5400,
+		"elapsedDuration": 5400,
+		"distance": 6000,
+		"startLatitude": 60.1654,
+		"startLongitude": 24.939,
+		"endLatitude": 60.1596,
+		"endLongitude": 24.942
+	},
+	{
+		"activityId": 1006,
+		"activityName": "Merton Indoor Cycling",
+		"activityType": { "typeKey": "indoor_cycling" },
+		"startTimeGMT": "2014-06-17 18:00:00",
+		"startTimeLocal": "2014-06-17 19:00:00",
+		"duration": 1800,
+		"distance": 12000
+	},
+	{
+		"activityId": 1005,
+		"activityName": "City of London Walking",
+		"activityType": { "typeKey": "walking" },
+		"startTimeGMT": "2014-06-16 17:00:00",
+		"startTimeLocal": "2014-06-16 18:00:00",
+		"duration": 3600,
+		"elapsedDuration": 3600,
+		"distance": 13000,
+		"startLatitude": 51.515,
+		"startLongitude": -0.09,
+		"endLatitude": 51.42,
+		"endLongitude": -0.2
+	},
+	{
+		"activityId": 1004,
+		"activityName": "Mole Valley Hiking",
+		"activityType": { "typeKey": "hiking" },
+		"startTimeGMT": "2014-06-15 09:00:00",
+		"startTimeLocal": "2014-06-15 10:00:00",
+		"duration": 13500,
+		"elapsedDuration": 14400,
+		"distance": 12500,
+		"startLatitude": 51.25,
+		"startLongitude": -0.32,
+		"endLatitude": 51.26,
+		"endLongitude": -0.33
+	},
+	{
+		"activityId": 1003,
+		"activityName": "Merton Walking",
+		"activityType": { "typeKey": "walking" },
+		"startTimeGMT": "2014-06-14 09:00:00",
+		"startTimeLocal": "2014-06-14 10:00:00",
+		"duration": 7000,
+		"elapsedDuration": 7200,
+		"distance": 8000,
+		"startLatitude": 51.42,
+		"startLongitude": -0.2,
+		"endLatitude": 51.43,
+		"endLongitude": -0.19
+	},
+	{
+		"activityId": 1002,
+		"activityName": "Merton Walking",
+		"activityType": { "typeKey": "walking" },
+		"startTimeGMT": "2014-06-13 09:00:00",
+		"startTimeLocal": "2014-06-13 10:00:00",
+		"duration": 600,
+		"distance": 0
+	},
+	{
+		"activityId": 1001,
+		"activityName": "Camden Walking",
+		"activityType": { "typeKey": "walking" },
+		"startTimeGMT": "2014-03-02 14:00:00",
+		"startTimeLocal": "2014-03-02 14:00:00",
+		"duration": 2700,
+		"elapsedDuration": 2700,
+		"distance": 3000,
+		"startLatitude": 51.52,
+		"startLongitude": -0.13,
+		"endLatitude": 51.53,
+		"endLongitude": -0.14
+	}
+]

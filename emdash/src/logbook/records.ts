@@ -1,10 +1,10 @@
 /**
  * Location history in one shape, whatever it came from. The logbook database
  * (logbook/migrations/) stores these; readers for each export format turn
- * Google's files into them.
+ * Google's files, and the walks in a Garmin Connect archive, into them.
  */
 
-export type Source = "google_takeout" | "google_timeline" | "manual";
+export type Source = "google_takeout" | "google_timeline" | "garmin" | "manual";
 
 export interface Place {
 	/** The Google place ID, or "manual:<uuid>" for one added by hand */

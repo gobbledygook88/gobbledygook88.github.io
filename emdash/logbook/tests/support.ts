@@ -116,3 +116,70 @@ export async function startFakePlaces(places: Record<string, FakePlace | number>
 		close: () => new Promise((resolve) => server.close(() => resolve())),
 	};
 }
+
+/** Runs `pnpm logbook garmin`, keeping the archive in `folder`; resolves with what it printed */
+export const archiveGarmin = (folder: string, garmin: { origin: string; key: string }) =>
+	logbook(["garmin", folder], {
+		GARMIN_PERSONAL_API_BASE_URL: garmin.origin,
+		GARMIN_PERSONAL_API_KEY: garmin.key,
+		GARMIN_REQUEST_GAP_MS: "0",
+	});
+
+export interface FakeGarmin {
+	origin: string;
+	key: string;
+	/** The path of each data request (not the token exchange) */
+	requests: string[];
+	close(): Promise<void>;
+}
+
+/**
+ * A stand-in for Garmin's Personal API: swaps the key for a token, lists the
+ * activities a page at a time, and answers everything else with what was
+ * asked for. Paths in `busy` answer 429 the first time they're asked for.
+ */
+export async function startFakeGarmin(
+	activities: { activityId: number; startTimeLocal: string }[],
+	{ busy = [] }: { busy?: string[] } = {},
+): Promise<FakeGarmin> {
+	const key = "test-garmin-key";
+	const token = "test-token";
+	const requests: string[] = [];
+	const refused = new Set<string>();
+
+	const server = createServer((request, response) => {
+		const url = new URL(request.url ?? "", "http://fake");
+		const reply = (status: number, body: string | Buffer, headers: Record<string, string> = {}) => {
+			response.writeHead(status, headers);
+			response.end(body);
+		};
+
+		if (url.pathname.endsWith("/personal-api-key/token")) {
+			return request.headers.authorization === `ApiKey ${key}` ? reply(200, token) : reply(401, "Bad key");
+		}
+		if (request.headers.authorization !== `Bearer ${token}`) return reply(401, "No token");
+		const path = `${url.pathname}${url.search}`;
+		requests.push(path);
+		if (busy.includes(path) && !refused.has(path)) {
+			refused.add(path);
+			return reply(429, "Slow down", { "retry-after": "0" });
+		}
+
+		if (url.pathname.endsWith("/activities/search/activities")) {
+			const start = Number(url.searchParams.get("start"));
+			const limit = Number(url.searchParams.get("limit"));
+			return reply(200, JSON.stringify(activities.slice(start, start + limit)));
+		}
+		const download = url.pathname.match(/\/download-service\/files\/activity\/(\d+)$/);
+		if (download) return reply(200, Buffer.from(`zip of ${download[1]}`));
+		reply(200, JSON.stringify({ path }));
+	});
+	await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+
+	return {
+		origin: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
+		key,
+		requests,
+		close: () => new Promise((resolve) => server.close(() => resolve())),
+	};
+}

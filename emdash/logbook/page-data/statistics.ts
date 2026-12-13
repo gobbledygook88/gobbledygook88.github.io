@@ -54,10 +54,13 @@ export function computeStatistics(
 	const kilometres = sum(history.journeys.map((journey) => journey.kilometres));
 	const flights = flightsIn(history, boundaries);
 	const cities = distinct(history.places.map((place) => place.city && `${place.city}, ${place.country?.code}`));
-	const londonBoroughs = distinct(history.places.map((place) => place.londonBorough));
+	// The places visited, and where the watch's walks went on days Google missed
+	const whereabouts = [...history.places, ...history.walkEnds];
+	const londonBoroughs = distinct(whereabouts.map((place) => place.londonBorough));
 
 	return {
-		coverage: coverageOf(history),
+		// What Google recorded: the watch's walks don't say where else I went
+		coverage: coverageOf([...history.visits, ...history.journeys.filter(({ source }) => source !== "garmin")]),
 		totals: {
 			countries: countries.length,
 			continents: new Set(countries.map(({ continent }) => continent)).size,
@@ -89,10 +92,10 @@ export function computeStatistics(
 		},
 		years: yearsOf(history, placesById, countries, flights),
 		regions: {
-			uk_counties: distinct(history.places.map((place) => place.ukCounty)),
+			uk_counties: distinct(whereabouts.map((place) => place.ukCounty)),
 			london_boroughs: londonBoroughs.filter((borough) => borough !== CITY_OF_LONDON),
 			city_of_london: londonBoroughs.includes(CITY_OF_LONDON),
-			us_states: distinct(history.places.map((place) => place.usState)),
+			us_states: distinct(whereabouts.map((place) => place.usState)),
 		},
 	};
 }
@@ -101,12 +104,15 @@ export type Statistics = ReturnType<typeof computeStatistics>;
 
 function countriesByFirstVisit(history: History, placesById: Map<string, Place>) {
 	const first = new Map<string, { country: Country; date: string; places: Set<string> }>();
-	for (const visit of history.visits) {
-		const country = placesById.get(visit.placeId)?.country;
+	const beenThere = [
+		...history.visits.map(({ placeId, date }) => ({ country: placesById.get(placeId)?.country, date, placeId })),
+		...history.walkEnds.map(({ country, date }) => ({ country, date, placeId: undefined })),
+	];
+	for (const { country, date, placeId } of beenThere) {
 		if (!country) continue;
-		const known = first.get(country.code) ?? { country, date: visit.date, places: new Set<string>() };
-		if (visit.date < known.date) known.date = visit.date;
-		known.places.add(visit.placeId);
+		const known = first.get(country.code) ?? { country, date, places: new Set<string>() };
+		if (date < known.date) known.date = date;
+		if (placeId) known.places.add(placeId);
 		first.set(country.code, known);
 	}
 	return [...first.values()]
@@ -242,6 +248,7 @@ function yearsOf(
 		const country = placesById.get(placeId)?.country;
 		if (country) year.countries.add(country.name);
 	}
+	for (const { date, country } of history.walkEnds) if (country) yearOf(date).countries.add(country.name);
 	for (const { date, kilometres } of history.journeys) yearOf(date).kilometres += kilometres;
 	for (const { legs } of trainJourneys(history)) yearOf(legs[0].date).trains += 1;
 	for (const { date } of flights) yearOf(date).flights += 1;
@@ -262,9 +269,9 @@ function yearsOf(
 		}));
 }
 
-/** The months the history spans, and runs of two or more months with nothing recorded */
-function coverageOf(history: History) {
-	const months = new Set([...history.visits, ...history.journeys].map(({ date }) => date.slice(0, 7)));
+/** The months the records span, and runs of two or more months with nothing recorded */
+export function coverageOf(records: { date: string }[]) {
+	const months = new Set(records.map(({ date }) => date.slice(0, 7)));
 	const sorted = [...months].sort();
 	const from = sorted[0];
 	const to = sorted.at(-1);

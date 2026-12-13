@@ -14,13 +14,13 @@
 		]
 	},
 	"totals": {
-		"countries": 26,
+		"countries": 27,
 		"continents": 4,
 		"cities": 453,
 		"places": 3687,
 		"visits": 15343,
-		"journeys": 19555,
-		"kilometres": 399399,
+		"journeys": 19888,
+		"kilometres": 400949,
 		"flights": 78
 	},
 	"continents": [
@@ -31,6 +31,7 @@
 				"Belgium",
 				"Croatia",
 				"Denmark",
+				"Finland",
 				"France",
 				"Germany",
 				"Hungary",
@@ -253,6 +254,13 @@
 			"continent": "Asia",
 			"first_visit": "2024-12",
 			"places": 28
+		},
+		{
+			"code": "FI",
+			"name": "Finland",
+			"continent": "Europe",
+			"first_visit": "2026-06",
+			"places": 0
 		}
 	],
 	"journeys": {
@@ -290,8 +298,8 @@
 			{
 				"mode": "walking",
 				"label": "Walking",
-				"kilometres": 9607,
-				"journeys": 10935
+				"kilometres": 11157,
+				"journeys": 11268
 			},
 			{
 				"mode": "bus",
@@ -345,8 +353,8 @@
 		"earth_laps": 10,
 		"moon_share": 1.04,
 		"longest_walk": {
-			"date": "2024-07-29",
-			"kilometres": 40
+			"date": "2025-08-23",
+			"kilometres": 42
 		},
 		"longest_flights": [
 			{
@@ -662,8 +670,8 @@
 			},
 			{
 				"year": 2021,
-				"kilometres": 1549,
-				"days": 292,
+				"kilometres": 1550,
+				"days": 293,
 				"longest": {
 					"date": "2021-04-22",
 					"kilometres": 19.1
@@ -680,8 +688,8 @@
 			},
 			{
 				"year": 2023,
-				"kilometres": 1229,
-				"days": 275,
+				"kilometres": 1230,
+				"days": 276,
 				"longest": {
 					"date": "2023-11-23",
 					"kilometres": 17.3
@@ -689,8 +697,8 @@
 			},
 			{
 				"year": 2024,
-				"kilometres": 1313,
-				"days": 283,
+				"kilometres": 1316,
+				"days": 284,
 				"longest": {
 					"date": "2024-07-29",
 					"kilometres": 40
@@ -698,20 +706,20 @@
 			},
 			{
 				"year": 2025,
-				"kilometres": 14,
-				"days": 6,
+				"kilometres": 1020,
+				"days": 197,
 				"longest": {
-					"date": "2025-01-07",
-					"kilometres": 3.6
+					"date": "2025-08-23",
+					"kilometres": 42
 				}
 			},
 			{
 				"year": 2026,
-				"kilometres": 553,
-				"days": 118,
+				"kilometres": 1090,
+				"days": 226,
 				"longest": {
-					"date": "2026-07-18",
-					"kilometres": 25.7
+					"date": "2026-05-30",
+					"kilometres": 27.3
 				}
 			}
 		]
@@ -1234,7 +1242,7 @@
 			"visits": 987,
 			"places": 370,
 			"new_places": 242,
-			"kilometres": 8912,
+			"kilometres": 8913,
 			"flights": 2,
 			"trains": 78,
 			"countries": [
@@ -1303,7 +1311,7 @@
 			"visits": 1488,
 			"places": 569,
 			"new_places": 378,
-			"kilometres": 64189,
+			"kilometres": 64190,
 			"flights": 11,
 			"trains": 148,
 			"countries": [
@@ -1335,7 +1343,7 @@
 			"visits": 1445,
 			"places": 753,
 			"new_places": 570,
-			"kilometres": 92692,
+			"kilometres": 92696,
 			"flights": 22,
 			"trains": 102,
 			"countries": [
@@ -1384,7 +1392,7 @@
 			"visits": 24,
 			"places": 16,
 			"new_places": 6,
-			"kilometres": 135,
+			"kilometres": 1142,
 			"flights": 0,
 			"trains": 1,
 			"countries": [
@@ -1411,17 +1419,21 @@
 			"visits": 570,
 			"places": 176,
 			"new_places": 104,
-			"kilometres": 11508,
+			"kilometres": 12045,
 			"flights": 5,
 			"trains": 88,
 			"countries": [
 				"Denmark",
+				"Finland",
+				"Norway",
 				"Portugal",
 				"Spain",
 				"Sweden",
 				"United Kingdom"
 			],
-			"new_countries": [],
+			"new_countries": [
+				"Finland"
+			],
 			"months": [
 				0,
 				0,
@@ -1454,6 +1466,7 @@
 			"City of Edinburgh",
 			"City of London",
 			"Clackmannanshire",
+			"Conwy",
 			"Coventry",
 			"Croydon",
 			"Derbyshire",
@@ -1467,6 +1480,7 @@
 			"Glasgow City",
 			"Gloucestershire",
 			"Greenwich",
+			"Gwynedd",
 			"Hackney",
 			"Hammersmith and Fulham",
 			"Hampshire",
@@ -1476,6 +1490,7 @@
 			"Hertfordshire",
 			"Hillingdon",
 			"Hounslow",
+			"Isle of Anglesey",
 			"Islington",
 			"Kensington and Chelsea",
 			"Kent",
@@ -1517,7 +1532,8 @@
 			"Westminster",
 			"Wiltshire",
 			"Windsor and Maidenhead",
-			"Worcestershire"
+			"Worcestershire",
+			"Wrexham"
 		],
 		"london_boroughs": [
 			"Barnet",

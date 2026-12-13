@@ -10,7 +10,13 @@
  *   pnpm logbook enrich [--database …]
  *   pnpm logbook build [--database …]
  *
- * An export is the phone's Timeline.json or a Google Takeout folder. `enrich`
+ * An export is the phone's Timeline.json, a Google Takeout folder or a Garmin
+ * Connect archive, which
+ *
+ *   pnpm logbook garmin <archive folder>
+ *
+ * fills with everything in the Garmin account (only what's new each time),
+ * with the Personal API key in GARMIN_PERSONAL_API_KEY. `enrich`
  * looks new places up on Google Places, with the key in GOOGLE_MAPS_API_KEY
  * (`pnpm logbook` reads it from logbook/.env), and works out their regions.
  * `build` writes the page's statistics and map layers into the site (or the
@@ -24,12 +30,14 @@ import type { Source } from "../src/logbook/records.ts";
 import { buildPageData } from "./build.ts";
 import { DATABASES, type Database, type DatabaseName, executeSql, migrate } from "./database.ts";
 import { enrichPlaces } from "./enrich.ts";
+import { archiveGarmin } from "./garmin-archive.ts";
 import { type ImportSummary, importSql } from "./import-sql.ts";
 import { readExport } from "./read-exports.ts";
 
 const USAGE = `Usage:
-  pnpm logbook update [<Timeline.json or Takeout folder>...] [--database local|staging|production]
-  pnpm logbook import <Timeline.json or Takeout folder>... [--database local|staging|production]
+  pnpm logbook update [<Timeline.json, Takeout folder or Garmin archive>...] [--database local|staging|production]
+  pnpm logbook import <Timeline.json, Takeout folder or Garmin archive>... [--database local|staging|production]
+  pnpm logbook garmin <Garmin archive folder>
   pnpm logbook enrich [--database local|staging|production]
   pnpm logbook build [--database local|staging|production]`;
 
@@ -38,6 +46,7 @@ const SITE = fileURLToPath(new URL("..", import.meta.url));
 const SOURCE_NAMES: Record<Source, string> = {
 	google_takeout: "Google Takeout",
 	google_timeline: "the phone's Timeline export",
+	garmin: "the Garmin Connect archive",
 	manual: "manual entries",
 };
 
@@ -72,6 +81,7 @@ async function main() {
 		},
 	});
 	const [command, ...paths] = positionals;
+	if (command === "garmin" && paths.length === 1) return archive(paths[0]);
 	const name = values.database as DatabaseName;
 	if (!DATABASES.includes(name)) throw new Error(`Unknown database "${name}".\n${USAGE}`);
 	const database = { name, persistTo: values["persist-to"] };
@@ -89,6 +99,14 @@ async function main() {
 
 async function build(database: Database, site: string) {
 	for (const line of await buildPageData(database, site)) console.log(line);
+}
+
+async function archive(folder: string) {
+	const key = process.env.GARMIN_PERSONAL_API_KEY;
+	if (!key) throw new Error("Set GARMIN_PERSONAL_API_KEY to a Garmin Connect Personal API key");
+
+	const origin = process.env.GARMIN_PERSONAL_API_BASE_URL ?? "https://personal.connectapi.garmin.com";
+	for (const line of await archiveGarmin(folder, { origin, key })) console.log(line);
 }
 
 async function enrich(database: Database) {

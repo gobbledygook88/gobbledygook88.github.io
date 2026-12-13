@@ -18,6 +18,7 @@ const EXPORTS = [
 	"timeline-asia.json",
 	"timeline-regular.json",
 	"timeline-rail.json",
+	"garmin",
 ].map(fixture);
 
 describe("building the logbook pages' data", () => {
@@ -48,12 +49,12 @@ describe("building the logbook pages' data", () => {
 		test("counts the countries and continents visited, with Hong Kong as its own country", async () => {
 			const { totals, continents } = await statistics();
 
-			assert.equal(totals.countries, 5);
+			assert.equal(totals.countries, 6);
 			assert.equal(totals.continents, 3);
 			assert.deepEqual(continents, [
 				{ name: "Asia", countries: ["Hong Kong", "Japan"] },
+				{ name: "Europe", countries: ["Finland", "United Kingdom"] },
 				{ name: "North America", countries: ["Canada", "United States of America"] },
-				{ name: "Europe", countries: ["United Kingdom"] },
 			]);
 		});
 
@@ -64,6 +65,8 @@ describe("building the logbook pages' data", () => {
 				countries.map(({ name, first_visit }: { name: string; first_visit: string }) => [name, first_visit]),
 				[
 					["United Kingdom", "2014-03"],
+					// Only the watch was there: a walk in Helsinki on a day Google recorded nothing
+					["Finland", "2014-06"],
 					["Canada", "2026-08"],
 					["United States of America", "2026-10"],
 					["Hong Kong", "2026-11"],
@@ -77,6 +80,7 @@ describe("building the logbook pages' data", () => {
 
 			assert.deepEqual(await visitedOn("world.svg"), [
 				"Canada",
+				"Finland",
 				"Hong Kong",
 				"Japan",
 				"United Kingdom",
@@ -170,7 +174,7 @@ describe("building the logbook pages' data", () => {
 		test("adds up the distance travelled each way", async () => {
 			const { totals, journeys } = await statistics();
 
-			assert.equal(totals.kilometres, 12843);
+			assert.equal(totals.kilometres, 12870);
 			assert.deepEqual(
 				journeys.modes.map(({ label, kilometres }: { label: string; kilometres: number }) => [label, kilometres]),
 				[
@@ -179,7 +183,7 @@ describe("building the logbook pages' data", () => {
 					["Car", 400],
 					// A 20-minute "car" journey of 337 km is a glitch, not a flight
 					["Not sure", 337],
-					["Walking", 6],
+					["Walking", 33],
 				],
 			);
 			assert.equal(journeys.earth_laps, 0.3);
@@ -246,7 +250,7 @@ describe("building the logbook pages' data", () => {
 	describe("walking", () => {
 		test("sums up each year of walking", async () => {
 			assert.deepEqual((await statistics()).journeys.walking, [
-				{ year: 2014, kilometres: 6, days: 2, longest: { date: "2014-03-02", kilometres: 5 } },
+				{ year: 2014, kilometres: 33, days: 5, longest: { date: "2014-06-15", kilometres: 12.5 } },
 			]);
 		});
 
@@ -260,6 +264,23 @@ describe("building the logbook pages' data", () => {
 			assert.equal(day("Mon 3 Mar: 0 km"), "walked-0");
 			assert.equal(day("Tue 1 Apr: no record"), "no-record");
 		});
+
+		test("fills Google's gaps with the walks and hikes recorded on the watch", async () => {
+			const calendar = await layerFile("walking-2014.svg");
+			const day = (title: string) => calendar.match(new RegExp(`<rect class="([a-z0-9-]+)"[^>]*><title>${title}</title>`))?.[1];
+
+			assert.equal(day("Sat 14 Jun: 8 km"), "walked-3");
+			assert.equal(day("Sun 15 Jun: 12.5 km"), "walked-4");
+			// The watch was on: a day without a walk is a day without a walk
+			assert.equal(day("Mon 2 Jun: 0 km"), "walked-0");
+		});
+
+		test("prefers Google's walking on days it recorded, and leaves out walks too fast to be one", async () => {
+			const calendar = await layerFile("walking-2014.svg");
+
+			assert.match(calendar, /<title>Sun 2 Mar: 5 km<\/title>/);
+			assert.match(calendar, /<title>Mon 16 Jun: 0 km<\/title>/);
+		});
 	});
 
 	describe("years", () => {
@@ -271,11 +292,11 @@ describe("building the logbook pages' data", () => {
 				visits: 4,
 				places: 4,
 				new_places: 4,
-				kilometres: 1006,
+				kilometres: 1033,
 				flights: 0,
 				trains: 0,
-				countries: ["United Kingdom"],
-				new_countries: ["United Kingdom"],
+				countries: ["Finland", "United Kingdom"],
+				new_countries: ["United Kingdom", "Finland"],
 				months: [0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0],
 			});
 		});
@@ -294,7 +315,8 @@ describe("building the logbook pages' data", () => {
 			const { regions } = await statistics();
 
 			assert.deepEqual(regions, {
-				uk_counties: ["Brighton and Hove", "Camden", "Hillingdon", "Merton"],
+				// Surrey only from a hike on the watch, on a day Google recorded nothing
+				uk_counties: ["Brighton and Hove", "Camden", "Hillingdon", "Merton", "Surrey"],
 				london_boroughs: ["Camden", "Hillingdon", "Merton"],
 				city_of_london: false,
 				us_states: ["Nevada"],

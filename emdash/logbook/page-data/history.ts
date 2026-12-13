@@ -1,9 +1,14 @@
 /**
  * The location history as the page data needs it: every visited place with
  * its country worked out, and every visit and journey with its local date.
+ *
+ * Google's history comes first. The walks recorded on the watch (source
+ * garmin) count only on days Google recorded nothing, so they fill its gaps
+ * without counting a walk twice. Where they started and ended also says
+ * which countries and regions I was in on those days.
  */
 import { areaContaining } from "../../src/logbook/regions.ts";
-import type { Boundaries } from "../boundaries.ts";
+import { type Boundaries, regionsAt } from "../boundaries.ts";
 import { type Database, queryRows } from "../database.ts";
 import { kilometresBetween } from "./geography.ts";
 
@@ -40,6 +45,8 @@ export interface Visit {
 }
 
 export interface Journey {
+	/** Where it came from: google_takeout, google_timeline, garmin or manual */
+	source: string;
 	mode: string;
 	/** Impossibly fast for what Google said it was: a glitch */
 	implausible: boolean;
@@ -54,10 +61,20 @@ export interface Journey {
 	path: { latitude: number; longitude: number }[];
 }
 
+/** Where a walk from the watch started or ended (only on days Google recorded nothing) */
+export interface WalkEnd {
+	date: string;
+	country: Country | undefined;
+	ukCounty: string | undefined;
+	londonBorough: string | undefined;
+	usState: string | undefined;
+}
+
 export interface History {
 	places: Place[];
 	visits: Visit[];
 	journeys: Journey[];
+	walkEnds: WalkEnd[];
 }
 
 interface PlaceRow {
@@ -84,6 +101,7 @@ interface VisitRow {
 }
 
 interface JourneyRow {
+	source: string;
 	mode: string;
 	start_time: string;
 	end_time: string;
@@ -106,10 +124,18 @@ export async function readHistory(database: Database, boundaries: Boundaries): P
 	const visitRows = await queryRows<VisitRow>(database, "SELECT place_id, nested, start_time, end_time, utc_offset_minutes FROM visits");
 	const journeyRows = await queryRows<JourneyRow>(
 		database,
-		`SELECT mode, start_time, end_time, utc_offset_minutes, distance_metres,
+		`SELECT source, mode, start_time, end_time, utc_offset_minutes, distance_metres,
 			start_latitude, start_longitude, end_latitude, end_longitude, path FROM journeys`,
 	);
 	const countries = countryDetails(boundaries);
+	const visits = visitRows.map((row) => ({
+		placeId: row.place_id,
+		nested: row.nested === 1,
+		date: localDate(row.start_time, row.utc_offset_minutes),
+		startMs: Date.parse(row.start_time),
+		endMs: Date.parse(row.end_time),
+	}));
+	const journeys = withWatchWalksInGoogleGaps(journeyRows.map(journeyFrom), visits);
 
 	return {
 		places: placeRows.map((row) => ({
@@ -127,37 +153,58 @@ export async function readHistory(database: Database, boundaries: Boundaries): P
 			usState: row.us_state,
 			visits: row.visits,
 		})),
-		visits: visitRows.map((row) => ({
-			placeId: row.place_id,
-			nested: row.nested === 1,
-			date: localDate(row.start_time, row.utc_offset_minutes),
-			startMs: Date.parse(row.start_time),
-			endMs: Date.parse(row.end_time),
-		})),
-		journeys: journeyRows.map((row) => {
-			const kilometres = (row.distance_metres ?? 0) / 1000;
-			const hours = (Date.parse(row.end_time) - Date.parse(row.start_time)) / 3_600_000;
-			const mode = likelyMode(row.mode, kilometres, hours);
-			const start = coordinates(row.start_latitude, row.start_longitude);
-			const end = coordinates(row.end_latitude, row.end_longitude);
-			// Ends much further apart than the distance Google measured: the ends are wrong
-			const ends = start && end ? kilometresBetween(start, end) : 0;
-			const teleports = ends > Math.max(50, 2 * kilometres);
-			return {
-				mode,
-				implausible: (mode === "unknown" && row.mode !== "unknown") || teleports,
-				date: localDate(row.start_time, row.utc_offset_minutes),
-				startMs: Date.parse(row.start_time),
-				endMs: Date.parse(row.end_time),
-				kilometres,
-				start,
-				end,
-				path: row.path
-					? (JSON.parse(row.path) as [number, number][]).map(([latitude, longitude]) => ({ latitude, longitude }))
-					: [],
-			};
-		}),
+		visits,
+		journeys,
+		walkEnds: walkEndsOf(journeys, boundaries, countries),
 	};
+}
+
+function journeyFrom(row: JourneyRow): Journey {
+	const kilometres = (row.distance_metres ?? 0) / 1000;
+	const hours = (Date.parse(row.end_time) - Date.parse(row.start_time)) / 3_600_000;
+	const mode = likelyMode(row.mode, kilometres, hours);
+	const start = coordinates(row.start_latitude, row.start_longitude);
+	const end = coordinates(row.end_latitude, row.end_longitude);
+	// Ends much further apart than the distance Google measured: the ends are wrong
+	const ends = start && end ? kilometresBetween(start, end) : 0;
+	const teleports = ends > Math.max(50, 2 * kilometres);
+	return {
+		source: row.source,
+		mode,
+		implausible: (mode === "unknown" && row.mode !== "unknown") || teleports,
+		date: localDate(row.start_time, row.utc_offset_minutes),
+		startMs: Date.parse(row.start_time),
+		endMs: Date.parse(row.end_time),
+		kilometres,
+		start,
+		end,
+		path: row.path
+			? (JSON.parse(row.path) as [number, number][]).map(([latitude, longitude]) => ({ latitude, longitude }))
+			: [],
+	};
+}
+
+/**
+ * Google's journeys, and the watch's walks on days Google has nothing for.
+ * A "walk" too fast to be one (the watch sometimes takes a run for a walk)
+ * is left out.
+ */
+function withWatchWalksInGoogleGaps(journeys: Journey[], visits: Visit[]): Journey[] {
+	const fromWatch = (journey: Journey) => journey.source === "garmin";
+	const googleDays = new Set([...visits, ...journeys.filter((journey) => !fromWatch(journey))].map(({ date }) => date));
+	return journeys.filter(
+		(journey) => !fromWatch(journey) || (journey.mode === "walking" && !googleDays.has(journey.date)),
+	);
+}
+
+function walkEndsOf(journeys: Journey[], boundaries: Boundaries, countries: Map<string, Country>): WalkEnd[] {
+	return journeys
+		.filter(({ source }) => source === "garmin")
+		.flatMap(({ date, start, end }) => [start, end].filter((point) => point !== undefined).map((point) => ({ date, point })))
+		.map(({ date, point }) => {
+			const code = areaContaining(boundaries.countries.areas, point, { inCountry: true });
+			return { date, country: code ? countries.get(code) : undefined, ...regionsAt(point, code, boundaries) };
+		});
 }
 
 /** Fastest believable average speeds, in km/h, and longest believable journeys, in km */
