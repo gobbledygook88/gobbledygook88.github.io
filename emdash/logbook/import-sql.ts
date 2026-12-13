@@ -3,6 +3,7 @@
  * its source's visits and journeys that overlap the time it spans, so importing it
  * again, or a newer export that overlaps it, never double counts. Places are
  * merged: an export without a place's name keeps the name already known.
+ * Daily steps (from the watch) replace what was known for those days.
  */
 import type { Journey, LocationHistory, Place, Visit } from "../src/logbook/records.ts";
 import { literal, row, type Value } from "./sql.ts";
@@ -91,6 +92,11 @@ export function importSql(history: LocationHistory, importId: string, fileName: 
 				journey.end?.longitude,
 				journey.path && JSON.stringify(journey.path.map(({ latitude, longitude }) => [round(latitude), round(longitude)])),
 			]),
+		),
+		...inserts(
+			"daily_steps (date, steps)",
+			(history.dailySteps ?? []).map(({ date, steps }) => [date, steps]),
+			"ON CONFLICT (date) DO UPDATE SET steps = excluded.steps",
 		),
 	];
 	return { sql: `${statements.join(";\n")};\n`, summary };

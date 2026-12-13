@@ -8,6 +8,7 @@ import { kilometresBetween, maxBy, minBy, placeNamer, round, sum } from "./geogr
 import type { Country, History, Journey, Place } from "./history.ts";
 import { railSummary, trainJourneys } from "./rail.ts";
 import { walkingByDay, walkingYears } from "./walking.ts";
+import { estimatedVisitsByMonth } from "./estimated-visits.ts";
 import { KINDS, type Kind, kindOf, mainTypeOf, pluralLabel } from "./kinds.ts";
 import type { PublicPlace } from "./public-places.ts";
 
@@ -247,6 +248,12 @@ function yearsOf(
 		year.months[Number(date.slice(5, 7)) - 1] += 1;
 		const country = placesById.get(placeId)?.country;
 		if (country) year.countries.add(country.name);
+	}
+	// Days Google missed: the places visited, estimated from the steps walked
+	for (const [month, visits] of estimatedVisitsByMonth(history)) {
+		const year = yearOf(month);
+		year.visits += visits;
+		year.months[Number(month.slice(5, 7)) - 1] += visits;
 	}
 	for (const { date, country } of history.walkEnds) if (country) yearOf(date).countries.add(country.name);
 	for (const { date, kilometres } of history.journeys) yearOf(date).kilometres += kilometres;
