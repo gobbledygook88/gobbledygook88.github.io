@@ -4,8 +4,7 @@
  * place, and its UK county, London borough or US state from the boundary files.
  */
 import { type GooglePlaces, type PlaceLookup, lookUpPlace } from "../src/logbook/google-places.ts";
-import { areaContaining } from "../src/logbook/regions.ts";
-import { type Boundaries, readBoundaries } from "./boundaries.ts";
+import { readBoundaries, regionsAt } from "./boundaries.ts";
 import { type Database, executeSql, migrate, queryRows } from "./database.ts";
 import { literal } from "./sql.ts";
 
@@ -122,22 +121,10 @@ async function placeInRegions(database: Database): Promise<string> {
 	const boundaries = await readBoundaries();
 	const located = await queryRows<LocatedPlace>(database, "SELECT id, latitude, longitude, country_code FROM places");
 	const updates = located.map((place) => {
-		const { ukCounty, londonBorough, usState } = regionsOf(place, boundaries);
+		const { ukCounty, londonBorough, usState } = regionsAt(place, place.country_code, boundaries);
 		return `UPDATE places SET uk_county = ${literal(ukCounty)}, london_borough = ${literal(londonBorough)},
 			us_state = ${literal(usState)} WHERE id = ${literal(place.id)}`;
 	});
 	if (updates.length > 0) await executeSql(database, updates.join(";\n"));
 	return `Placed ${places(located.length)} in UK counties, London boroughs and US states`;
-}
-
-function regionsOf(place: LocatedPlace, { ukCounties, londonBoroughs, usStates }: Boundaries) {
-	const inUk = place.country_code === "GB";
-	const ukCounty = areaContaining(ukCounties.areas, place, { inCountry: inUk });
-	// London's boroughs are also its unitary authorities, so a borough on the
-	// coarser county map counts when the finer borough map just misses it
-	const londonBorough =
-		areaContaining(londonBoroughs.areas, place, { inCountry: false }) ??
-		londonBoroughs.areas.find((borough) => borough.name === ukCounty)?.name;
-	const usState = areaContaining(usStates.areas, place, { inCountry: place.country_code === "US" });
-	return { ukCounty, londonBorough, usState };
 }

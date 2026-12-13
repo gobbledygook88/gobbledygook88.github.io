@@ -13,7 +13,8 @@
  *   to a name, country code and population, for naming the ends of flights
  */
 import { readFile } from "node:fs/promises";
-import { type Area, type BoundaryFeature, areasFrom } from "../src/logbook/regions.ts";
+import type { Coordinates } from "../src/logbook/records.ts";
+import { type Area, type BoundaryFeature, areaContaining, areasFrom } from "../src/logbook/regions.ts";
 
 const FOLDER = new URL("boundaries/", import.meta.url);
 
@@ -68,3 +69,19 @@ export async function readBoundaries() {
 }
 
 export type Boundaries = Awaited<ReturnType<typeof readBoundaries>>;
+
+/** The UK county, London borough and US state a point is in, given the country it's known to be in (if it is) */
+export function regionsAt(
+	point: Coordinates,
+	countryCode: string | null | undefined,
+	{ ukCounties, londonBoroughs, usStates }: Pick<Boundaries, "ukCounties" | "londonBoroughs" | "usStates">,
+) {
+	const ukCounty = areaContaining(ukCounties.areas, point, { inCountry: countryCode === "GB" });
+	// London's boroughs are also its unitary authorities, so a borough on the
+	// coarser county map counts when the finer borough map just misses it
+	const londonBorough =
+		areaContaining(londonBoroughs.areas, point, { inCountry: false }) ??
+		londonBoroughs.areas.find((borough) => borough.name === ukCounty)?.name;
+	const usState = areaContaining(usStates.areas, point, { inCountry: countryCode === "US" });
+	return { ukCounty, londonBorough, usState };
+}

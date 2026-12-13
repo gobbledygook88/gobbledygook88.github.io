@@ -1,6 +1,7 @@
 /**
- * `pnpm logbook import` reads Google location history exports into the
- * logbook database. Each test imports into its own local database.
+ * `pnpm logbook import` reads Google location history exports, and the walks
+ * in a Garmin Connect archive, into the logbook database. Each test imports
+ * into its own local database.
  */
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
@@ -9,6 +10,7 @@ import { fixture, importInto, newDatabase, query } from "./support.ts";
 const takeout = fixture("takeout");
 const julyExport = fixture("timeline-july.json");
 const augustExport = fixture("timeline-august.json");
+const garminArchive = fixture("garmin");
 
 describe("importing the old Google Takeout", () => {
 	test("records every visit, including visits inside another place", async () => {
@@ -159,6 +161,83 @@ test("refuses a file that isn't location history", async () => {
 	const database = await newDatabase();
 
 	await assert.rejects(importInto(database, fixture("not-location-history.json")), /isn't a Google location history export/);
+});
+
+
+describe("importing a Garmin Connect archive", () => {
+	test("records the walks and hikes as walking, with how far they went and their local time", async () => {
+		const database = await newDatabase();
+		await importInto(database, garminArchive);
+
+		assert.deepEqual(
+			await query(
+				database,
+				`SELECT source, mode, start_time, end_time, utc_offset_minutes, distance_metres,
+					start_latitude, start_longitude, end_latitude, end_longitude
+				FROM journeys WHERE start_time LIKE '2014-06-1%' ORDER BY start_time`,
+			),
+			[
+				{
+					source: "garmin",
+					mode: "walking",
+					start_time: "2014-06-14T09:00:00.000Z",
+					end_time: "2014-06-14T11:00:00.000Z",
+					utc_offset_minutes: 60,
+					distance_metres: 8000,
+					start_latitude: 51.42,
+					start_longitude: -0.2,
+					end_latitude: 51.43,
+					end_longitude: -0.19,
+				},
+				{
+					source: "garmin",
+					mode: "walking",
+					start_time: "2014-06-15T09:00:00.000Z",
+					end_time: "2014-06-15T13:00:00.000Z",
+					utc_offset_minutes: 60,
+					distance_metres: 12500,
+					start_latitude: 51.25,
+					start_longitude: -0.32,
+					end_latitude: 51.26,
+					end_longitude: -0.33,
+				},
+				{
+					source: "garmin",
+					mode: "walking",
+					start_time: "2014-06-16T17:00:00.000Z",
+					end_time: "2014-06-16T18:00:00.000Z",
+					utc_offset_minutes: 60,
+					distance_metres: 13000,
+					start_latitude: 51.515,
+					start_longitude: -0.09,
+					end_latitude: 51.42,
+					end_longitude: -0.2,
+				},
+			],
+		);
+	});
+
+	test("leaves out everything else the watch recorded, and walks that went nowhere", async () => {
+		const database = await newDatabase();
+		await importInto(database, garminArchive);
+
+		assert.deepEqual(await query(database, "SELECT substr(start_time, 1, 10) AS date FROM journeys ORDER BY start_time"), [
+			{ date: "2014-03-02" },
+			{ date: "2014-06-14" },
+			{ date: "2014-06-15" },
+			{ date: "2014-06-16" },
+			{ date: "2014-06-20" },
+		]);
+	});
+
+	test("keeps Google's history alongside it", async () => {
+		const database = await newDatabase();
+		await importInto(database, takeout);
+		const before = await counts(database);
+		await importInto(database, garminArchive);
+
+		assert.deepEqual(await counts(database), { ...before, journeys: Number(before.journeys) + 5 });
+	});
 });
 
 async function counts(database: string) {
