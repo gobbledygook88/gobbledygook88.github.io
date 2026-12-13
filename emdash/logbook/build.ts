@@ -4,7 +4,8 @@
  * reads the private database):
  * - src/data/logbook-statistics.json: every number and list the pages show
  * - public/travel/logbook/*.svg: ink maps of the world (with flights), UK
- *   counties, London boroughs and US states
+ *   counties, London boroughs, US states, Hong Kong districts and Japanese
+ *   prefectures
  * - public/travel/logbook/logbook_places.json: clusters of places at each
  *   zoom, for the zoomable places map (no exact locations)
  * - public/travel/logbook/logbook_cardinal_places.geojson: the furthest places
@@ -19,7 +20,14 @@ import { type History, readHistory } from "./page-data/history.ts";
 import { placeClusters } from "./page-data/place-clusters.ts";
 import { type PublicPlace, publicPlaces } from "./page-data/public-places.ts";
 import { type Statistics, computeStatistics, coverageOf, flightsIn } from "./page-data/statistics.ts";
-import { londonBoroughsMap, ukCountiesMap, usStatesMap, worldMap } from "./page-data/svg-maps.ts";
+import {
+	hkDistrictsMap,
+	japanPrefecturesMap,
+	londonBoroughsMap,
+	ukCountiesMap,
+	usStatesMap,
+	worldMap,
+} from "./page-data/svg-maps.ts";
 import { walkingByDay, walkingCalendar } from "./page-data/walking.ts";
 
 const LAYERS = "public/travel/logbook";
@@ -41,6 +49,8 @@ export async function buildPageData(database: Database, site: string): Promise<s
 			new Set([...regions.london_boroughs, ...(regions.city_of_london ? ["City of London"] : [])]),
 		),
 		"us-states": usStatesMap(boundaries, new Set(regions.us_states)),
+		"hk-districts": hkDistrictsMap(boundaries, new Set(regions.hk_districts)),
+		"japan-prefectures": japanPrefecturesMap(boundaries, new Set(regions.japan_prefectures)),
 		...walkingCalendars(statistics, history),
 	};
 	// The pages reserve each map's space before it loads

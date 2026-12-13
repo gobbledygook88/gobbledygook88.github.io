@@ -245,6 +245,14 @@ const title = index === 0 ? "Logbook" : `${current.title}: Logbook`;
 			fill-opacity: 1;
 		}
 
+		/* The frame around outlying islands drawn in an inset */
+		& .insets path {
+			fill: none;
+			stroke: var(--ink);
+			stroke-width: 0.4;
+			stroke-opacity: 0.5;
+		}
+
 		& .dot {
 			stroke: var(--paper);
 			stroke-width: 1;

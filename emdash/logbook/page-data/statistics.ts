@@ -97,6 +97,8 @@ export function computeStatistics(
 			london_boroughs: londonBoroughs.filter((borough) => borough !== CITY_OF_LONDON),
 			city_of_london: londonBoroughs.includes(CITY_OF_LONDON),
 			us_states: distinct(whereabouts.map((place) => place.usState)),
+			hk_districts: distinct(whereabouts.map((place) => place.hkDistrict)),
+			japan_prefectures: distinct(whereabouts.map((place) => place.japanPrefecture)),
 		},
 	};
 }

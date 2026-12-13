@@ -31,6 +31,8 @@ export interface Place {
 	ukCounty: string | null;
 	londonBorough: string | null;
 	usState: string | null;
+	hkDistrict: string | null;
+	japanPrefecture: string | null;
 	visits: number;
 }
 
@@ -69,6 +71,8 @@ export interface WalkEnd {
 	ukCounty: string | undefined;
 	londonBorough: string | undefined;
 	usState: string | undefined;
+	hkDistrict: string | undefined;
+	japanPrefecture: string | undefined;
 }
 
 export interface History {
@@ -94,6 +98,8 @@ interface PlaceRow {
 	uk_county: string | null;
 	london_borough: string | null;
 	us_state: string | null;
+	hk_district: string | null;
+	japan_prefecture: string | null;
 	visits: number;
 }
 
@@ -161,6 +167,8 @@ export async function readHistory(database: Database, boundaries: Boundaries): P
 			ukCounty: row.uk_county,
 			londonBorough: row.london_borough,
 			usState: row.us_state,
+			hkDistrict: row.hk_district,
+			japanPrefecture: row.japan_prefecture,
 			visits: row.visits,
 		})),
 		visits,
