@@ -1,0 +1,22 @@
+{
+	"cities": [
+		{
+			"id": "london",
+			"name": "London",
+			"width": 1001.55,
+			"height": 672.22
+		},
+		{
+			"id": "hong-kong",
+			"name": "Hong Kong",
+			"width": 3620.07,
+			"height": 2345.56
+		},
+		{
+			"id": "hong-kong-light-rail",
+			"name": "Hong Kong Light Rail",
+			"width": 1158.69,
+			"height": 438.94
+		}
+	]
+}

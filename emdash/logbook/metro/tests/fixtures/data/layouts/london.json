@@ -1,0 +1,28 @@
+{
+	"reference": "A small map for the tests",
+	"size": [300, 300],
+	"lineWidth": 2.07,
+	"lines": {
+		"northern": [
+			[[100, 250], [100, 150]],
+			[[100, 150], [80, 130], [80, 90], [100, 70]],
+			[[100, 150], [120, 130], [120, 90], [100, 70]]
+		],
+		"victoria": [
+			[[100, 200], [160, 200], [160, 60]]
+		],
+		"fast": [
+			[[104, 250], [104, 200]]
+		]
+	},
+	"stations": {
+		"bank": {"ticks":[{"line":"northern","from":[120,110],"to":[123,110]}]},
+		"camden-town": {"rings":[[100,70]]},
+		"charing-cross": {"ticks":[{"line":"northern","from":[80,110],"to":[77,110]}]},
+		"kennington": {"rings":[[100,150]]},
+		"king-s-cross": {"rings":[[160,60]]},
+		"morden": {"ticks":[{"line":"northern","from":[100,250],"to":[103,250]},{"line":"fast","from":[104,250],"to":[107,250]}]},
+		"south-wimbledon": {"ticks":[{"line":"northern","from":[100,225],"to":[97,225]}]},
+		"stockwell": {"rings":[[100,200],[104,200]],"links":[[0,1]]}
+	}
+}

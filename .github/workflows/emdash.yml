@@ -48,6 +48,7 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test:logbook
       - run: pnpm test:media-upload
+      - run: pnpm test:metro
       - run: pnpm build
 
   # Outside-in browser tests against the built Worker (`wrangler dev`, local

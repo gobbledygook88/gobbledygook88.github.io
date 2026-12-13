@@ -17,7 +17,9 @@
 		"test:logbook": "node --test logbook/tests/*.test.ts",
 		"logbook": "node --env-file-if-exists=logbook/.env logbook/cli.ts",
 		"upload-media": "node media-upload/cli.ts",
-		"test:media-upload": "node --test media-upload/tests/*.test.ts"
+		"test:media-upload": "node --test media-upload/tests/*.test.ts",
+		"metro": "node logbook/metro/cli.ts",
+		"test:metro": "node --test logbook/metro/tests/*.test.ts"
 	},
 	"dependencies": {
 		"@astrojs/cloudflare": "^14.4.10",
@@ -42,6 +44,7 @@
 		"@types/react": "19.3.3",
 		"@types/react-dom": "19.3.0",
 		"lightningcss": "^1.33.0",
+		"mupdf": "^1.28.6",
 		"sharp": "0.35.6",
 		"supercluster": "^9.1.0",
 		"wrangler": "^4.171.0"

@@ -78,4 +78,9 @@ export const CHAPTERS: Chapter[] = [
 		title: "Region by region",
 		teaser: "Counties, states and prefectures – can we visit them all?",
 	},
+	{
+		href: "/travel/logbook/metro/",
+		title: "Metro maps",
+		teaser: "London and Hong Kong, line by line, Light Rail too",
+	},
 ];

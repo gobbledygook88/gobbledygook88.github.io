@@ -1,0 +1,17 @@
+{
+	"segments": [
+		{ "line": "Kwun Tong", "from": "Choi Hung", "to": "Mong Kok" },
+		{ "line": "Tuen Ma", "from": "Yuen Long", "to": "Che Kung Temple" }
+	],
+	"stations": [
+		"Austin",
+		"Che Kung Temple",
+		"Choi Hung",
+		"Diamond Hill",
+		"East Tsim Sha Tsui",
+		"Kai Tak",
+		"Mong Kok",
+		"Tai Wai",
+		"Yuen Long"
+	]
+}
