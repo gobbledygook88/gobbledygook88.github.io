@@ -13,14 +13,13 @@
  */
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import { type Boundaries, readBoundaries } from "./boundaries.ts";
+import { readBoundaries } from "./boundaries.ts";
 import { type Database, migrate } from "./database.ts";
 import { type History, readHistory } from "./page-data/history.ts";
 import { placeClusters } from "./page-data/place-clusters.ts";
 import { type PublicPlace, publicPlaces } from "./page-data/public-places.ts";
 import { type Statistics, computeStatistics, flightsIn } from "./page-data/statistics.ts";
-import { railJourneys } from "./page-data/rail.ts";
-import { greatJourneyMap, londonBoroughsMap, ukCountiesMap, usStatesMap, worldMap } from "./page-data/svg-maps.ts";
+import { londonBoroughsMap, ukCountiesMap, usStatesMap, worldMap } from "./page-data/svg-maps.ts";
 import { walkingByDay, walkingCalendar } from "./page-data/walking.ts";
 
 const LAYERS = "public/travel/logbook";
@@ -42,7 +41,6 @@ export async function buildPageData(database: Database, site: string): Promise<s
 			new Set([...regions.london_boroughs, ...(regions.city_of_london ? ["City of London"] : [])]),
 		),
 		"us-states": usStatesMap(boundaries, new Set(regions.us_states)),
-		...greatJourneyMaps(statistics, history, boundaries),
 		...walkingCalendars(statistics, history),
 	};
 	// The pages reserve each map's space before it loads
@@ -65,17 +63,6 @@ export async function buildPageData(database: Database, site: string): Promise<s
 			`${mapped.length} of ${totals.places} places on the map`,
 		`Written to ${join(site, "src/data")} and ${join(site, LAYERS)}: commit them to publish`,
 	];
-}
-
-/** A map of each great rail journey */
-function greatJourneyMaps(statistics: Statistics, history: History, boundaries: Boundaries) {
-	return Object.fromEntries(
-		railJourneys(history, boundaries).greatMaps.map((map, index) => {
-			const { from, to } = statistics.journeys.trains.great[index];
-			const name = `rail-journey-${index + 1}`;
-			return [name, greatJourneyMap(boundaries, map, `Map of the train from ${from} to ${to}`, name)];
-		}),
-	);
 }
 
 /** A calendar of walking for each year */

@@ -61,7 +61,7 @@ and progress log live outside git in `.context/emdash-migration-plan.md` at the 
 | Blog post | `/blog/[slug]/` | `PostBody.astro`: Portable Text with `CodeBlock` (plain `<pre><code>` from the server; `scripts/code-highlighter.ts` colours it in the browser with highlight.js, Solarized Light, loaded only on pages with code) and `MathFormula` (`math` objects with a `latex` string, inline or block; KaTeX to MathML in `src/lib/math.ts`) |
 | Walks / Travel | `/walks/`, `/travel/` | Newest first (`EntryList.astro`); travel starts with a Logbook link |
 | Walk / trip | `/walks/[slug]/`, `/travel/[slug]/` | `components/trip/TripPage.astro`: sticky map (`RouteMap` + `scripts/route-map.ts`, Leaflet bundled, CARTO Voyager or faded OpenStreetMap tiles), headline video, route summary, then the story and `Waypoint`s. The map pins every waypoint with coordinates and enlarges the one the reader hovers over or taps. It's framed by the route once loaded, else the trip's centre, else fitted to the pins (with none of these, there's no map) |
-| Logbook | `/travel/logbook/` and `journeys/`, `places/`, `years/`, `regions/` | Five chapters (`src/pages/travel/logbook/`) sharing `components/logbook/LogbookLayout.astro`: chapter nav, next-chapter link, cross-document view transitions, and the shared styles. Static data, not CMS content: `src/lib/logbook.ts` reads `src/data/logbook-statistics.json`; ink SVG maps (`public/travel/logbook/*.svg`, inlined by `SvgMap.astro` when scrolled near) and Leaflet layers for the zoomable maps (`LogbookMap.astro`: place clusters as orange count bubbles that zoom in when selected, the furthest places as orange pins), all built by `pnpm logbook build`. `scripts/logbook.ts` reveals sections, counts numbers up, plays the world map year by year (with a slider) and draws flights; the server renders the final state, and motion is off for `prefers-reduced-motion` |
+| Logbook | `/travel/logbook/` and `journeys/`, `places/`, `years/`, `regions/` | Five chapters (`src/pages/travel/logbook/`) sharing `components/logbook/LogbookLayout.astro`: chapter nav, next-chapter link, cross-document view transitions, and the shared styles. Static data, not CMS content: `src/lib/logbook.ts` reads `src/data/logbook-statistics.json` (the great rail journeys are hand-written in `src/data/great-rail-journeys.ts`); ink SVG maps (`public/travel/logbook/*.svg`, inlined by `SvgMap.astro` when scrolled near) and Leaflet layers for the zoomable maps (`LogbookMap.astro`: place clusters as orange count bubbles that zoom in when selected, the furthest places as orange pins), all built by `pnpm logbook build`. `scripts/logbook.ts` reveals sections, counts numbers up, plays the world map year by year (with a slider), draws flights and stacks rail stop names; the server renders the final state, and motion is off for `prefers-reduced-motion` |
 
 URLs must match the old site (`/<section>/<slug>/`, as set in each collection's `urlPattern`). The template's blog pages, styles and Inter/JetBrains fonts were removed.
 
@@ -96,12 +96,12 @@ and long ones at a plane's speed (and at least 45 minutes) as flights (`likelyMo
 `page-data/history.ts`); flight ends are named after the biggest Natural Earth city nearby in the same
 country. Train legs within 6 hours of each other join into one journey (`trainJourneys` in
 `page-data/statistics.ts`), with what's between them and any legs after the last train that reach a
-station, skipping impossibly fast glitches; each end is named after the station visited just before or
-after. Rail (`page-data/rail.ts`): the five longest journeys over 300 km are the "great rail journeys", with
-their stops (station visits on the way, generic station names replaced by the town) and a map each
-(`rail-journey-N.svg`); every journey is drawn once, all in the same line, on cropped ink maps of
-Britain, Europe and Japan (`rail-<region>.svg`), with a route's ends within 1 km of a private place left
-off. Legs whose ends are much further apart than Google's measured distance are glitches. Walking
+station, skipping impossibly fast glitches. Rail (`page-data/rail.ts`): how many train journeys and how far. The "great rail journeys" are
+written by hand in `src/data/great-rail-journeys.ts` (dates, stops and distances, filled in from the
+location history), since Google splits a multi-day journey into legs with gaps; the page shows each as
+a line of evenly spaced stops (`components/logbook/RailJourney.astro`), with no map, and
+`stackStopNames` in `scripts/logbook.ts` keeps their names in one row below it when they fit, otherwise
+alternating below and above, further out where they'd overlap. Legs whose ends are much further apart than Google's measured distance are glitches. Walking
 (`page-data/walking.ts`): a calendar per year (`walking-<year>.svg`, a square a day shaded by distance,
 months with no record dashed). The places map is published only as clusters per zoom, built with Supercluster (`page-data/place-clusters.ts`,
 `logbook_places.json`, max zoom 11): each at the average position of its places, and rounded to about a

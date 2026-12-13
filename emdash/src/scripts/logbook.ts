@@ -6,7 +6,7 @@
  *   - data-variant="timeline": the world fills in country by country, year by
  *     year, with [data-timeline] controls to scrub or replay it
  *   - data-variant="flights": flight paths draw themselves across the world
- *   - data-variant="rail": train routes draw themselves along their lines
+ * - [data-stop-line] lines of stops have their names stacked so none overlap
  *
  * The server renders every number and the final state, so without this
  * script (or for readers who prefer less motion) nothing is missing.
@@ -23,6 +23,7 @@ export function startLogbook(root: HTMLElement | null) {
 	if (motion) root.classList.add("has-motion");
 	revealOnScroll(root, motion);
 	loadSvgMaps(root, motion);
+	stackStopNames(root);
 }
 
 function revealOnScroll(root: HTMLElement, motion: boolean) {
@@ -84,7 +85,6 @@ async function showSvgMap(figure: HTMLElement, root: HTMLElement, motion: boolea
 
 	if (figure.dataset.variant === "timeline") startTimeline(figure, root, motion);
 	if (figure.dataset.variant === "flights") drawLines(figure, ".flight", motion);
-	if (figure.dataset.variant === "rail") drawLines(figure, ".rail", motion);
 }
 
 /** Fills the world in year by year, and lets the reader scrub through the years */
@@ -172,4 +172,87 @@ function drawLines(figure: HTMLElement, selector: string, motion: boolean) {
 		{ threshold: 0.4 },
 	);
 	observer.observe(figure);
+}
+
+type Side = "below" | "above";
+/** The least space between two names in a row */
+const NAME_GAP_PX = 10;
+
+/**
+ * Lays out the names along each line of stops so none overlaps another: all in one row below
+ * the line when they fit, otherwise alternating below and above, each in the row nearest the
+ * line with room for it. Again whenever the line's width changes (a turned phone, a font
+ * arriving).
+ */
+function stackStopNames(root: HTMLElement) {
+	const lines = [...root.querySelectorAll<HTMLElement>("[data-stop-line]")];
+	const widths = new WeakMap<Element, number>();
+	const observer = new ResizeObserver((entries) => {
+		for (const { target } of entries) {
+			// Stacking changes the line's height, not its width: nothing more to do then
+			if (widths.get(target) === target.clientWidth) continue;
+			widths.set(target, target.clientWidth);
+			stackLine(target as HTMLElement);
+		}
+	});
+	for (const line of lines) observer.observe(line);
+	void document.fonts?.ready.then(() => lines.forEach(stackLine));
+}
+
+interface StopName {
+	stop: HTMLElement;
+	label: HTMLElement;
+	/** Where its dot is, and where its name would go, in pixels from the line's start */
+	dot: number;
+	left: number;
+	right: number;
+}
+
+function stackLine(line: HTMLElement) {
+	const names = stopNamesAlong(line);
+	const allBelow = placeNames(names, () => "below");
+	const fitInOneRow = allBelow.every(({ row }) => row === 0);
+	const placed = fitInOneRow ? allBelow : placeNames(names, (index) => (index % 2 === 0 ? "below" : "above"));
+
+	const rows: Record<Side, number> = { below: 0, above: 0 };
+	for (const [index, { stop, label, dot, left }] of names.entries()) {
+		const { side, row } = placed[index];
+		stop.classList.toggle("above", side === "above");
+		stop.style.setProperty("--stop-row", String(row));
+		label.style.setProperty("--label-offset", `${left - dot}px`);
+		label.style.setProperty("--label-shift", "0px");
+		rows[side] = Math.max(rows[side], row + 1);
+	}
+	line.style.setProperty("--rows-above", String(rows.above));
+	line.style.setProperty("--rows-below", String(rows.below));
+}
+
+/** Each stop's name where it would sit: the ends' flush with the line's ends, the rest centred on their dot */
+function stopNamesAlong(line: HTMLElement): StopName[] {
+	const { left: lineLeft, width } = line.getBoundingClientRect();
+	const stops = [...line.querySelectorAll<HTMLElement>(":scope > li")];
+	return stops.flatMap((stop, index) => {
+		const label = stop.querySelector<HTMLElement>(".stop-label");
+		if (!label) return [];
+		const dot = stop.getBoundingClientRect().left - lineLeft;
+		const labelWidth = label.offsetWidth;
+		const preferred = index === 0 ? 0 : index === stops.length - 1 ? width - labelWidth : dot - labelWidth / 2;
+		const left = Math.min(Math.max(preferred, 0), width - labelWidth);
+		return [{ stop, label, dot, left, right: left + labelWidth }];
+	});
+}
+
+/** Puts each name on its side of the line, in the nearest row where it overlaps no other */
+function placeNames(names: StopName[], sideOf: (index: number) => Side) {
+	const taken: Record<Side, [number, number][][]> = { below: [], above: [] };
+	return names.map(({ left, right }, index) => {
+		const side = sideOf(index);
+		for (let row = 0; ; row++) {
+			const inRow = (taken[side][row] ??= []);
+			if (inRow.every(([start, end]) => right + NAME_GAP_PX <= start || left >= end + NAME_GAP_PX)) {
+				inRow.push([left, right]);
+				return { side, row };
+			}
+		}
+	});
 }

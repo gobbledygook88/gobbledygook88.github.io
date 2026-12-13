@@ -38,8 +38,6 @@ export function placeNamer(history: History, { cities, countries }: Pick<Boundar
 	return {
 		/** An airport is named after the city it serves, not its suburb */
 		airport: (point: Point) => bigCity(point, 75) ?? town(point, 60) ?? country(point),
-		/** A station is named after its city, or failing that its own town */
-		station: (point: Point) => bigCity(point, 20) ?? town(point, 3) ?? bigCity(point, 100) ?? town(point, 60) ?? country(point),
 	};
 }
 
