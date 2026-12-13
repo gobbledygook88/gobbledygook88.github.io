@@ -1,5 +1,5 @@
 /**
- * Routes on the rail maps never start or end at home: the ends of a train
+ * Routes on the great rail journey maps never start or end at home: the ends of a train
  * journey's route near a private place are left off.
  */
 import assert from "node:assert/strict";

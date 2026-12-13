@@ -183,17 +183,6 @@ test.describe("Logbook", () => {
 			await expect(map.locator(".rail")).toHaveCount(1);
 		});
 
-		test("draws the train journeys on ink maps of Britain, Europe and Japan", async ({ page }) => {
-			await page.goto("/travel/logbook/journeys/");
-
-			for (const region of ["Britain", "Europe", "Japan"]) {
-				const map = page.getByRole("figure", { name: `Rail map of ${region}` });
-				await map.scrollIntoViewIfNeeded();
-				await expect(map.locator(".rail").first()).toBeAttached();
-				await expect(map).toContainText(`${region} · ${format(stats.maps[`rail-${region.toLowerCase()}`].journeys)} journeys`);
-			}
-		});
-
 		test("shows a calendar of walking for every year, newest first", async ({ page }) => {
 			await page.goto("/travel/logbook/journeys/");
 

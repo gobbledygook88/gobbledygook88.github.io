@@ -1580,21 +1580,6 @@
 			"width": 600,
 			"height": 373
 		},
-		"rail-britain": {
-			"width": 600,
-			"height": 908,
-			"journeys": 587
-		},
-		"rail-europe": {
-			"width": 600,
-			"height": 638,
-			"journeys": 606
-		},
-		"rail-japan": {
-			"width": 600,
-			"height": 660,
-			"journeys": 28
-		},
 		"rail-journey-1": {
 			"width": 480,
 			"height": 283

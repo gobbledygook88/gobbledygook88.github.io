@@ -1,7 +1,7 @@
 /**
  * Train journeys as they were taken, for the Journeys page's rail section:
- * how many and how far, the great rail journeys (the longest, with their
- * stops), and every journey's route for the rail maps.
+ * how many and how far, and the great rail journeys (the longest, with their
+ * stops and routes).
  */
 import type { Boundaries } from "../boundaries.ts";
 import { type Point, kilometresBetween, maxBy, minBy, placeNamer, round, sum } from "./geography.ts";
@@ -165,8 +165,6 @@ export function railJourneys(history: History, boundaries: Pick<Boundaries, "cit
 				stops: stops.map(({ point, ...stop }) => stop),
 			})),
 		},
-		/** Every journey's route, for the rail maps */
-		routes: trips.map((trip) => routeOf(trip, hidden)).filter((route) => route.length > 1),
 		/** Each great journey's route and stops, for its own map */
 		greatMaps: great.map(({ route, stops }): GreatJourneyMap => ({ route, stops })),
 	};

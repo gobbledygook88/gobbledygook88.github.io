@@ -10,12 +10,6 @@ type MapName = keyof typeof statistics.maps;
 
 const { totals, journeys } = statistics;
 
-const RAIL_REGIONS = [
-	{ name: "rail-britain", region: "Britain" },
-	{ name: "rail-europe", region: "Europe" },
-	{ name: "rail-japan", region: "Japan" },
-] as const;
-
 type GreatJourney = (typeof journeys.trains.great)[number];
 const journeyName = (train: GreatJourney) =>
 	"via" in train && train.via ? `${train.from} to ${train.via} and back` : `${train.from} to ${train.to}`;
@@ -189,20 +183,6 @@ const travelledTo = 64 + (560 - 64) * Math.min(moonShare, 1.1);
 				))
 			}
 		</ol>
-
-		<h3 id="rail-maps">Rail maps</h3>
-		<p>Every train journey I've taken in Britain, Europe and Japan, once each however often.</p>
-		<div class="rail-maps">
-			{
-				RAIL_REGIONS.map(({ name, region }) => (
-					<div class={name}>
-						<SvgMap name={name} label={`Rail map of ${region}`} variant="rail">
-							{region} · {formatNumber(statistics.maps[name].journeys)} journeys
-						</SvgMap>
-					</div>
-				))
-			}
-		</div>
 	</section>
 
 	<section aria-labelledby="on-foot">
@@ -431,19 +411,6 @@ const travelledTo = 64 + (560 - 64) * Math.min(moonShare, 1.1);
 		& .stop-detail {
 			color: var(--color-muted);
 			font-size: 0.85em;
-		}
-	}
-
-	.rail-maps {
-		display: grid;
-		gap: 0 2em;
-
-		@media (min-width: 44em) {
-			grid-template-columns: 1fr 1fr;
-
-			& .rail-europe {
-				grid-column: 1 / -1;
-			}
 		}
 	}
 

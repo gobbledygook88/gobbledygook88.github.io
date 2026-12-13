@@ -228,22 +228,6 @@ const escape = (text: string) =>
 /** [west, south, east, north] in degrees */
 type Bounds = [number, number, number, number];
 
-/** The regions with a rail map of their own */
-export const RAIL_REGIONS = {
-	britain: { label: "Rail map of Britain", bounds: [-8.6, 49.8, 2.1, 59.2] as Bounds },
-	europe: { label: "Rail map of Europe", bounds: [-10.5, 35.5, 31, 64] as Bounds },
-	japan: { label: "Rail map of Japan", bounds: [128.5, 30.5, 146.2, 45.8] as Bounds },
-};
-
-export type RailRegion = keyof typeof RAIL_REGIONS;
-
-/** Every train journey through the region, all in the same line however often it was taken */
-export function railMap({ countries }: Boundaries, region: RailRegion, routes: Place[][]) {
-	const { label, bounds } = RAIL_REGIONS[region];
-	const inRegion = routes.filter((route) => route.some((point) => within(bounds, point)));
-	return { ...croppedMap({ countries, bounds, label, routes: inRegion, stops: [], width: 600, id: `rail-${region}` }), journeys: inRegion.length };
-}
-
 /** One great rail journey: its route and stops, with the land around it */
 export function greatJourneyMap({ countries }: Boundaries, { route, stops }: GreatJourneyMap, label: string, id: string) {
 	const points = [...route, ...stops.flatMap(({ point }) => (point ? [point] : []))];
@@ -261,9 +245,6 @@ export function greatJourneyMap({ countries }: Boundaries, { route, stops }: Gre
 	const bounds: Bounds = [west - pad - widen, south - pad, east + pad + widen, north + pad];
 	return croppedMap({ countries, bounds, label, routes: route.length > 1 ? [route] : [], stops, width: 480, id });
 }
-
-const within = ([west, south, east, north]: Bounds, { latitude, longitude }: Place) =>
-	longitude >= west && longitude <= east && latitude >= south && latitude <= north;
 
 /**
  * A map of one area of the world: the land within the bounds (cropped to

@@ -228,19 +228,6 @@ describe("building the logbook pages' data", () => {
 				"Winnipeg",
 			]);
 		});
-
-		test("draws every train journey on the rail map of its region, in the same line", async () => {
-			const { maps } = await statistics();
-			const routes = async (map: string) => [...(await layerFile(map)).matchAll(/<path class="rail"/g)].length;
-
-			// London's hop is in Britain (and Europe); Canada's trains are on neither, nor in Japan
-			assert.deepEqual(
-				[maps["rail-britain"].journeys, maps["rail-europe"].journeys, maps["rail-japan"].journeys],
-				[1, 1, 0],
-			);
-			assert.equal(await routes("rail-britain.svg"), 1);
-			assert.doesNotMatch(await layerFile("rail-britain.svg"), /stroke-width|class="rail [a-z]/);
-		});
 	});
 
 	describe("walking", () => {
