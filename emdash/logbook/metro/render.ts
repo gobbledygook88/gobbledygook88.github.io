@@ -162,20 +162,20 @@ function markers(marks: StationMarks, style: Style, width: number, colours: Map<
 	const ticksDrawn = ticks
 		.map(
 			({ line, from, to }) =>
-				`<path d="M${round(from[0])} ${round(from[1])}L${round(to[0])} ${round(to[1])}" stroke="${colours.get(line)}" stroke-width="${round(width * style.tick)}"/>`,
+				`<path class="tick" d="M${round(from[0])} ${round(from[1])}L${round(to[0])} ${round(to[1])}" stroke="${colours.get(line)}" stroke-width="${round(width * style.tick)}"/>`,
 		)
 		.join("");
-	const bar = (a: Point, b: Point, colour: string, barWidth: number) =>
-		`<path d="M${round(a[0])} ${round(a[1])}L${round(b[0])} ${round(b[1])}" stroke="${colour}" stroke-width="${round(barWidth)}" stroke-linecap="round"/>`;
+	const bar = (a: Point, b: Point, colour: string, barWidth: number, className: string) =>
+		`<path class="${className}" d="M${round(a[0])} ${round(a[1])}L${round(b[0])} ${round(b[1])}" stroke="${colour}" stroke-width="${round(barWidth)}" stroke-linecap="round"/>`;
 	const barsDrawn =
-		links.map(([a, b]) => bar(rings[a], rings[b], style.ring.colour, width * style.link.width)).join("") +
-		links.map(([a, b]) => bar(rings[a], rings[b], "#fff", width * style.link.middle)).join("");
+		links.map(([a, b]) => bar(rings[a], rings[b], style.ring.colour, width * style.link.width, "outline")).join("") +
+		links.map(([a, b]) => bar(rings[a], rings[b], "#fff", width * style.link.middle, "fill")).join("");
 	const inPills = new Set(style.link.pill ? links.flat() : []);
 	const ringsDrawn = rings
 		.filter((_, index) => !inPills.has(index))
 		.map(
 			([x, y]) =>
-				`<circle cx="${round(x)}" cy="${round(y)}" r="${round(width * style.ring.radius)}" fill="#fff" stroke="${style.ring.colour}" stroke-width="${round(width * style.ring.outline)}"/>`,
+				`<circle class="outline" cx="${round(x)}" cy="${round(y)}" r="${round(width * style.ring.radius)}" fill="#fff" stroke="${style.ring.colour}" stroke-width="${round(width * style.ring.outline)}"/>`,
 		)
 		.join("");
 	return ticksDrawn + barsDrawn + ringsDrawn;
@@ -186,9 +186,12 @@ function badges({ badges = [] }: StationMarks, colours: Map<string, string>) {
 	return badges
 		.map(({ line, at: [x, y], size: [w, h] }) => {
 			const colour = colours.get(line) ?? "#000";
+			const shape = `x="${round(x - w / 2)}" y="${round(y - h / 2)}" width="${w}" height="${h}" rx="${round(h / 2)}"`;
+			// On white, so the lines beneath never show through, even faded for a station not visited
 			return (
-				`<rect x="${round(x - w / 2)}" y="${round(y - h / 2)}" width="${w}" height="${h}" rx="${round(h / 2)}" fill="${colour}" stroke="#231f20" stroke-width="${round(h * 0.1)}"/>` +
-				`<text x="${round(x)}" y="${round(y + h * 0.27)}" font-size="${round(h * 0.72)}" font-family="sans-serif" font-weight="bold" text-anchor="middle" fill="${isPale(colour) ? "#231f20" : "#fff"}">${escape(line)}</text>`
+				`<rect ${shape} fill="#fff"/><g class="badge">` +
+				`<rect ${shape} fill="${colour}" stroke="#231f20" stroke-width="${round(h * 0.1)}"/>` +
+				`<text x="${round(x)}" y="${round(y + h * 0.27)}" font-size="${round(h * 0.72)}" font-family="sans-serif" font-weight="bold" text-anchor="middle" fill="${isPale(colour) ? "#231f20" : "#fff"}">${escape(line)}</text></g>`
 			);
 		})
 		.join("");

@@ -77,11 +77,23 @@ import data from "../../data/metro-maps.json";
 
 	/* What hasn't been ridden or visited is drawn pale, under what has */
 	.metro-map svg {
+		/* A station's outline when not visited: its ink at 30% on white, solid so no line shows through */
+		--unvisited-outline: #bdbcbc;
+
+		&[data-style="hong-kong"] {
+			--unvisited-outline: #b3bec4;
+		}
+
 		& .network {
 			opacity: 0.18;
 		}
 
-		& .station:not(.visited) .marker {
+		/* Not visited: the outline muted, the middle still solid white */
+		& .station:not(.visited) .outline {
+			stroke: var(--unvisited-outline);
+		}
+
+		& .station:not(.visited) :is(.tick, .badge) {
 			opacity: 0.3;
 		}
 

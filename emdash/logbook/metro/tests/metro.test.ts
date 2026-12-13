@@ -183,7 +183,7 @@ describe("drawing along the operator's own map", () => {
 			[80, 90],
 			[100, 70],
 		]);
-		assert.match(svg, /<g class="station" data-name="Charing Cross"><g class="marker"><path d="M80 110L77 110"/);
+		assert.match(svg, /<g class="station" data-name="Charing Cross"><g class="marker"><path class="tick" d="M80 110L77 110"/);
 	});
 
 	test("leaves off a line that isn't on the map yet, saying so", async () => {
