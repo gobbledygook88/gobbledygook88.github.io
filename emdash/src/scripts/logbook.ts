@@ -191,7 +191,7 @@ function showLabelsOnHover(root: HTMLElement) {
 	tooltip.setAttribute("role", "tooltip");
 	tooltip.hidden = true;
 	// Outside the page's content, so nothing there (a transform, say) moves what it's fixed to
-	document.body.append(tooltip);
+	document.body.appendChild(tooltip);
 	let labelled: Element | null = null;
 
 	const show = (element: HTMLElement | SVGElement, { clientX, clientY }: PointerEvent) => {
