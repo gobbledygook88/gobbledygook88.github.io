@@ -2,8 +2,9 @@
  * Ink-style SVG maps for the logbook pages, drawn from the boundary files:
  * the world (with flights), UK counties, London boroughs, US states, Hong
  * Kong's districts and Japan's prefectures.
- * Each area is a <path> with a class of "visited" where it was, and data
- * attributes the pages' scripts animate by (e.g. data-first="2014"). Outlines
+ * Each area is a <path> with a class of "visited" where it was, its name in
+ * data-label (which the pages show as a tooltip) and data attributes the
+ * pages' scripts animate by (e.g. data-first="2014"). Outlines
  * are simplified to what the map can show, which keeps the files small.
  */
 import type { BoundaryFeature } from "../../src/logbook/regions.ts";
@@ -15,14 +16,14 @@ type Ring = Point[];
 type Polygon = Ring[];
 
 interface Shape {
-	title: string;
+	label: string;
 	visited: boolean;
 	data: Record<string, string>;
 	polygons: Polygon[];
 }
 
 interface Line {
-	title: string;
+	label: string;
 	data: Record<string, string>;
 	points: Point[];
 }
@@ -42,7 +43,7 @@ export function worldMap({ countries }: Boundaries, firstVisits: Map<string, str
 			});
 		});
 	const lines = flights.map((flight) => ({
-		title: `${flight.from || "?"} to ${flight.to || "?"}, ${flight.date.slice(0, 4)}`,
+		label: `${flight.from || "?"} to ${flight.to || "?"}, ${flight.date.slice(0, 4)}`,
 		data: { year: flight.date.slice(0, 4) },
 		points: greatCircle(flight.start, flight.end),
 	}));
@@ -134,10 +135,10 @@ export const usStatesMap = (boundaries: Boundaries, visited: Set<string>) =>
 		leaveOut: ["Alaska", "Hawaii", "Puerto Rico"],
 	});
 
-function shape(feature: BoundaryFeature, title: string, visited: boolean, data: Record<string, string>): Shape {
+function shape(feature: BoundaryFeature, label: string, visited: boolean, data: Record<string, string>): Shape {
 	const { geometry } = feature;
 	const polygons = (geometry.type === "Polygon" ? [geometry.coordinates] : geometry.coordinates) as Polygon[];
-	return { title, visited, data, polygons };
+	return { label, visited, data, polygons };
 }
 
 function drawMap(map: {
@@ -167,9 +168,9 @@ function drawMap(map: {
 			if (rings.length === 0) return "";
 			const d = rings.map((ring) => `M${ring.map(formatPoint).join("L")}Z`).join("");
 			const classes = item.visited ? ' class="visited"' : "";
-			const title = item.visited ? `<title>${escape(item.title)}</title>` : "";
-			const dot = item.visited ? dotIfTiny(rings, item.data) : "";
-			return `<path${classes}${dataAttributes(item.data)} d="${d}">${title}</path>${dot}`;
+			const data = { label: item.label, ...item.data };
+			const dot = item.visited ? dotIfTiny(rings, data) : "";
+			return `<path${classes}${dataAttributes(data)} d="${d}"/>${dot}`;
 		})
 		.join("");
 	const routes = lines
@@ -177,7 +178,7 @@ function drawMap(map: {
 			const d = line.segments
 				.map((segment) => `M${simplify(segment.map(fit), map.tolerance).map(formatPoint).join("L")}`)
 				.join("");
-			return `<path class="flight"${dataAttributes(line.data)} d="${d}"><title>${escape(line.title)}</title></path>`;
+			return `<path class="flight"${dataAttributes({ label: line.label, ...line.data })} d="${d}"/>`;
 		})
 		.join("");
 

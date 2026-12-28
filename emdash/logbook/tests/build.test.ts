@@ -42,9 +42,10 @@ describe("building the logbook pages' data", () => {
 		JSON.parse(await layerFile("logbook_places.json"));
 	/** The names of the areas a map marks as visited */
 	const visitedOn = async (map: string) =>
-		[...(await layerFile(map)).matchAll(/<path class="visited"[^>]*><title>([^<]+)<\/title>/g)]
-			.map(([, name]) => name)
-			.sort();
+		[...(await layerFile(map)).matchAll(/<path class="visited" data-label="([^"]+)"/g)].map(([, name]) => name).sort();
+	/** The names of the areas a map draws but doesn't mark as visited */
+	const notVisitedOn = async (map: string) =>
+		[...(await layerFile(map)).matchAll(/<path data-label="([^"]+)"/g)].map(([, name]) => name);
 
 	describe("countries", () => {
 		test("counts the countries and continents visited, with Hong Kong as its own country", async () => {
@@ -90,9 +91,16 @@ describe("building the logbook pages' data", () => {
 				"United Kingdom",
 				"United States of America",
 			]);
-			assert.match(world, /<path class="visited" data-code="GB" data-first="2014"/);
+			assert.match(world, /<path class="visited" data-label="United Kingdom" data-code="GB" data-first="2014"/);
 			// Too small to see at world scale, so it also gets a dot
-			assert.match(world, /<circle class="visited dot" data-code="HK" data-first="2026"/);
+			assert.match(world, /<circle class="visited dot" data-label="Hong Kong" data-code="HK" data-first="2026"/);
+		});
+
+		test("names the countries not visited too, for the map's tooltip", async () => {
+			const countries = await notVisitedOn("world.svg");
+
+			assert.ok(countries.includes("France"));
+			assert.ok(!countries.includes("United Kingdom"));
 		});
 	});
 
@@ -203,7 +211,7 @@ describe("building the logbook pages' data", () => {
 				{ date: "2014-06-21", from: "London", to: "Geneva", kilometres: 754 },
 				{ date: "2014-06-23", from: "Geneva", to: "London", kilometres: 754 },
 			]);
-			assert.match(await layerFile("world.svg"), /<path class="flight" data-year="2026" d="M[^"]+"><title>London to Hong Kong, 2026<\/title>/);
+			assert.match(await layerFile("world.svg"), /<path class="flight" data-label="London to Hong Kong, 2026" data-year="2026" d="M[^"]+"\/>/);
 		});
 	});
 
@@ -226,7 +234,7 @@ describe("building the logbook pages' data", () => {
 
 		test("draws a calendar of each year, a square a day, marking the months with no record", async () => {
 			const calendar = await layerFile("walking-2014.svg");
-			const day = (title: string) => calendar.match(new RegExp(`<rect class="([a-z0-9-]+)"[^>]*><title>${title}</title>`))?.[1];
+			const day = (label: string) => calendar.match(new RegExp(`<rect class="([a-z0-9-]+)" data-label="${label}"`))?.[1];
 
 			assert.equal([...calendar.matchAll(/<rect /g)].length, 365);
 			assert.equal(day("Sat 1 Mar: 1.2 km"), "walked-1");
@@ -237,7 +245,7 @@ describe("building the logbook pages' data", () => {
 
 		test("fills Google's gaps with the walks and hikes recorded on the watch", async () => {
 			const calendar = await layerFile("walking-2014.svg");
-			const day = (title: string) => calendar.match(new RegExp(`<rect class="([a-z0-9-]+)"[^>]*><title>${title}</title>`))?.[1];
+			const day = (label: string) => calendar.match(new RegExp(`<rect class="([a-z0-9-]+)" data-label="${label}"`))?.[1];
 
 			assert.equal(day("Sat 14 Jun: 8 km"), "walked-3");
 			assert.equal(day("Sun 15 Jun: 12.5 km"), "walked-4");
@@ -248,8 +256,8 @@ describe("building the logbook pages' data", () => {
 		test("prefers Google's walking on days it recorded, and leaves out walks too fast to be one", async () => {
 			const calendar = await layerFile("walking-2014.svg");
 
-			assert.match(calendar, /<title>Sun 2 Mar: 5 km<\/title>/);
-			assert.match(calendar, /<title>Mon 16 Jun: 0 km<\/title>/);
+			assert.match(calendar, /data-label="Sun 2 Mar: 5 km"/);
+			assert.match(calendar, /data-label="Mon 16 Jun: 0 km"/);
 		});
 	});
 
@@ -310,6 +318,14 @@ describe("building the logbook pages' data", () => {
 			assert.deepEqual(await visitedOn("us-states.svg"), regions.us_states);
 			assert.deepEqual(await visitedOn("hk-districts.svg"), regions.hk_districts);
 			assert.deepEqual(await visitedOn("japan-prefectures.svg"), regions.japan_prefectures);
+		});
+
+		test("names the areas not visited too, for the maps' tooltips", async () => {
+			assert.ok((await notVisitedOn("uk-counties.svg")).includes("Kent"));
+			assert.ok((await notVisitedOn("london-boroughs.svg")).includes("Hackney"));
+			assert.ok((await notVisitedOn("us-states.svg")).includes("California"));
+			assert.ok((await notVisitedOn("hk-districts.svg")).includes("Sha Tin"));
+			assert.ok((await notVisitedOn("japan-prefectures.svg")).includes("Tokyo"));
 		});
 
 		test("draws every Japanese prefecture, Okinawa's islands in a framed inset", async () => {

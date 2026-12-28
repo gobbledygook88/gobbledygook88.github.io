@@ -35,7 +35,7 @@ const furthestYear = Math.max(...years.map(({ kilometres }) => kilometres), 1);
 									<li
 										class:list={{ gap }}
 										style={`--level: ${visits / busiestMonth}`}
-										title={`${MONTHS[month]}: ${gap ? "no record" : `${visits} visits`}`}
+										data-label={`${MONTHS[month]}: ${gap ? "no record" : `${visits} visits`}`}
 									>
 										<span class="visually-hidden">
 											{MONTHS[month]}: {gap ? "no record" : `${visits} visits`}
@@ -73,7 +73,7 @@ const furthestYear = Math.max(...years.map(({ kilometres }) => kilometres), 1);
 									<>
 										{index > 0 && ", "}
 										{year.new_countries.includes(country) ? (
-											<strong title="First visit">{country}</strong>
+											<strong data-label="First visit">{country}</strong>
 										) : (
 											country
 										)}
@@ -129,6 +129,10 @@ const furthestYear = Math.max(...years.map(({ kilometres }) => kilometres), 1);
 
 		& li.gap {
 			background: repeating-linear-gradient(45deg, var(--color-border) 0 2px, transparent 2px 5px);
+		}
+
+		& li.is-labelled {
+			outline: 1px solid var(--color-text-strong);
 		}
 	}
 

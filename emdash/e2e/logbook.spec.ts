@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import { GREAT_RAIL_JOURNEYS } from "../src/data/great-rail-journeys";
 import { stubExternalAssets } from "./support/network";
 
@@ -37,6 +37,34 @@ const pointAt = (page: Page, selector: string) =>
 		throw new Error(`Nothing to point at for ${selector}`);
 	}, selector);
 
+/** The biggest of the elements on screen, e.g. the largest area on a map */
+const largest = async (elements: Locator) => {
+	const sizes = await elements.evaluateAll((all) =>
+		all.map((element) => {
+			const { width, height } = element.getBoundingClientRect();
+			return width * height;
+		}),
+	);
+	return elements.nth(sizes.indexOf(Math.max(...sizes)));
+};
+
+/** Points at the element as a reader would: the mouse over it, or a tap on a phone */
+async function pointAtElement(page: Page, element: Locator, isMobile: boolean) {
+	await element.scrollIntoViewIfNeeded();
+	const point = await element.evaluate((target) => {
+		const { left, top, width, height } = target.getBoundingClientRect();
+		for (let row = 1; row < 10; row++) {
+			for (let column = 1; column < 10; column++) {
+				const [x, y] = [left + (width * column) / 10, top + (height * row) / 10];
+				if (document.elementFromPoint(x, y) === target) return { x, y };
+			}
+		}
+		throw new Error("Nothing of it to point at");
+	});
+	if (isMobile) await page.touchscreen.tap(point.x, point.y);
+	else await page.mouse.move(point.x, point.y);
+}
+
 /** The names of the areas a loaded SVG map marks as visited, once each */
 const visitedOn = (page: Page, map: string) =>
 	page
@@ -44,8 +72,8 @@ const visitedOn = (page: Page, map: string) =>
 		.locator(".visited")
 		.evaluateAll(
 			(areas) =>
-				// A tiny area also has a dot drawn over it: count each area once, by its code or name
-				new Set(areas.map((area) => area.getAttribute("data-code") ?? area.querySelector("title")?.textContent).filter(Boolean))
+				// A tiny area also has a dot drawn over it: count each area once, by its name
+				new Set(areas.map((area) => area.getAttribute("data-label")).filter(Boolean))
 					.size,
 		);
 
@@ -265,6 +293,23 @@ test.describe("Logbook", () => {
 			await expect(calendar.locator("rect").first()).toBeAttached();
 		});
 
+		test("gives a day's distance walked when it's pointed at", async ({ page, isMobile }) => {
+			const { year, longest } = stats.journeys.walking.at(-1);
+			await page.goto("/travel/logbook/journeys/");
+
+			const calendar = page.getByRole("figure", { name: `Distance walked each day of ${year}` });
+			await calendar.scrollIntoViewIfNeeded();
+			const day = new Date(`${longest.date}T00:00:00Z`).toLocaleDateString("en-GB", {
+				weekday: "short",
+				day: "numeric",
+				month: "short",
+				timeZone: "UTC",
+			});
+			await pointAtElement(page, calendar.locator(`rect[data-label^="${day}:"]`), isMobile);
+
+			await expect(page.getByRole("tooltip")).toHaveText(`${day}: ${longest.kilometres} km`);
+		});
+
 		test("names the longest flights", async ({ page }) => {
 			await page.goto("/travel/logbook/journeys/");
 
@@ -352,6 +397,16 @@ test.describe("Logbook", () => {
 			const month = new Date(`${gap.from}-01T00:00:00Z`).toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" });
 			await expect(year.getByText(`${month}: no record`)).toBeAttached();
 		});
+
+		test("gives a month's visits when it's pointed at", async ({ page, isMobile }) => {
+			const latest = stats.years.at(-1);
+			await page.goto("/travel/logbook/years/");
+
+			const months = page.getByRole("list", { name: `Visits each month of ${latest.year}` }).getByRole("listitem");
+			await pointAtElement(page, months.first(), isMobile);
+
+			await expect(page.getByRole("tooltip")).toHaveText(`Jan: ${latest.months[0]} visits`);
+		});
 	});
 
 	test.describe("region by region", () => {
@@ -381,6 +436,23 @@ test.describe("Logbook", () => {
 				await expect(page.getByRole("figure", { name: map }).locator("svg")).toBeVisible();
 				expect(await visitedOn(page, map)).toBe(visited);
 			}
+		});
+
+		test("names any area pointed at, even one not visited", async ({ page, isMobile }) => {
+			await page.goto("/travel/logbook/regions/");
+
+			const map = page.getByRole("figure", { name: "Map of US states visited" });
+			await map.scrollIntoViewIfNeeded();
+			await expect(map.locator("svg")).toBeVisible();
+			const state = await largest(map.locator("path:not(.visited)"));
+			const name = await state.getAttribute("data-label");
+			expect(stats.regions.us_states).not.toContain(name);
+
+			await pointAtElement(page, state, isMobile);
+			await expect(page.getByRole("tooltip")).toHaveText(name!);
+
+			await pointAtElement(page, page.getByRole("heading", { level: 1 }), isMobile);
+			await expect(page.getByRole("tooltip")).toBeHidden();
 		});
 
 		test("downloads each map only when the reader scrolls to it", async ({ page, isMobile }) => {

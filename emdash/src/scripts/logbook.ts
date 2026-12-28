@@ -7,6 +7,8 @@
  *     year, with [data-timeline] controls to scrub or replay it
  *   - data-variant="flights": flight paths draw themselves across the world
  * - [data-stop-line] lines of stops have their names stacked so none overlap
+ * - anything with a data-label (an area on a map, a flight, a day walked, a
+ *   month's visits) shows it in a tooltip as soon as it's pointed at or tapped
  *
  * The server renders every number and the final state, so without this
  * script (or for readers who prefer less motion) nothing is missing.
@@ -24,6 +26,7 @@ export function startLogbook(root: HTMLElement | null) {
 	revealOnScroll(root, motion);
 	loadSvgMaps(root, motion);
 	stackStopNames(root);
+	showLabelsOnHover(root);
 }
 
 function revealOnScroll(root: HTMLElement, motion: boolean) {
@@ -172,6 +175,75 @@ function drawLines(figure: HTMLElement, selector: string, motion: boolean) {
 		{ threshold: 0.4 },
 	);
 	observer.observe(figure);
+}
+
+/** How far the tooltip sits from the pointer, and from the window's edges */
+const TOOLTIP_GAP_PX = 12;
+
+/**
+ * One tooltip for the whole page, for anything with a data-label, including inside the maps loaded
+ * later. It shows at once, unlike the browser's own title tooltip, which waits a second or so and
+ * never shows on a phone: there, a tap shows it, and a tap anywhere else hides it.
+ */
+function showLabelsOnHover(root: HTMLElement) {
+	const tooltip = document.createElement("div");
+	tooltip.className = "logbook-tooltip";
+	tooltip.setAttribute("role", "tooltip");
+	tooltip.hidden = true;
+	// Outside the page's content, so nothing there (a transform, say) moves what it's fixed to
+	document.body.appendChild(tooltip);
+	let labelled: Element | null = null;
+
+	const show = (element: HTMLElement | SVGElement, { clientX, clientY }: PointerEvent) => {
+		if (element !== labelled) {
+			labelled?.classList.remove("is-labelled");
+			element.classList.add("is-labelled");
+			tooltip.textContent = element.dataset.label ?? "";
+			labelled = element;
+		}
+		tooltip.hidden = false;
+		placeTooltip(tooltip, clientX, clientY);
+	};
+	const hide = () => {
+		tooltip.hidden = true;
+		labelled?.classList.remove("is-labelled");
+		labelled = null;
+	};
+	const labelledAt = (target: EventTarget | null) =>
+		target instanceof Element ? target.closest<HTMLElement | SVGElement>("[data-label]") : null;
+
+	root.addEventListener("pointermove", (event) => {
+		if (event.pointerType !== "mouse") return;
+		const element = labelledAt(event.target);
+		if (element) show(element, event);
+		else hide();
+	});
+	// A finger leaves as soon as it lifts, so only the mouse leaving hides it
+	root.addEventListener("pointerleave", (event) => {
+		if (event.pointerType === "mouse") hide();
+	});
+	// A touch that scrolls the page is cancelled, so this is a tap
+	root.addEventListener("pointerup", (event) => {
+		if (event.pointerType === "mouse") return;
+		const element = labelledAt(event.target);
+		if (element) show(element, event);
+		else hide();
+	});
+	document.addEventListener("pointerdown", (event) => {
+		if (!root.contains(event.target as Node)) hide();
+	});
+	window.addEventListener("scroll", hide, { passive: true });
+}
+
+/** Beside the pointer, below and to the right, unless that would go off the window */
+function placeTooltip(tooltip: HTMLElement, clientX: number, clientY: number) {
+	const { width, height } = tooltip.getBoundingClientRect();
+	const [right, bottom] = [window.innerWidth - TOOLTIP_GAP_PX, window.innerHeight - TOOLTIP_GAP_PX];
+	let left = clientX + TOOLTIP_GAP_PX;
+	let top = clientY + TOOLTIP_GAP_PX;
+	if (left + width > right) left = Math.max(TOOLTIP_GAP_PX, clientX - TOOLTIP_GAP_PX - width);
+	if (top + height > bottom) top = Math.max(TOOLTIP_GAP_PX, clientY - TOOLTIP_GAP_PX - height);
+	tooltip.style.translate = `${left}px ${top}px`;
 }
 
 type Side = "below" | "above";
