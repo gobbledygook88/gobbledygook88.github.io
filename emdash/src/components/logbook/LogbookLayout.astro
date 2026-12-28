@@ -241,8 +241,12 @@ const title = index === 0 ? "Logbook" : `${current.title}: Logbook`;
 			fill-opacity: 0.7;
 		}
 
-		& .areas .visited:hover {
+		& .areas .visited:is(:hover, .is-labelled) {
 			fill-opacity: 1;
+		}
+
+		& .areas path:not(.visited).is-labelled {
+			fill: color-mix(in srgb, var(--ink) 10%, var(--land));
 		}
 
 		/* The frame around outlying islands drawn in an inset */
@@ -288,6 +292,11 @@ const title = index === 0 ? "Logbook" : `${current.title}: Logbook`;
 				stroke-linecap: round;
 				opacity: 0.8;
 			}
+
+			& .flight.is-labelled {
+				stroke-width: 2.4;
+				opacity: 1;
+			}
 		}
 
 		/* A year of walking: a square a day, darker the further I walked */
@@ -326,6 +335,11 @@ const title = index === 0 ? "Logbook" : `${current.title}: Logbook`;
 				stroke: var(--color-border);
 				stroke-dasharray: 2 2;
 			}
+
+			& rect.is-labelled {
+				stroke: var(--ink);
+				stroke-dasharray: none;
+			}
 		}
 
 		& figcaption {
@@ -334,6 +348,24 @@ const title = index === 0 ? "Logbook" : `${current.title}: Logbook`;
 			font-size: 0.85em;
 			text-align: center;
 		}
+	}
+
+	/* What a map's area, a flight or a day is, under the pointer (scripts/logbook.ts) */
+	.logbook-tooltip {
+		position: fixed;
+		inset-block-start: 0;
+		inset-inline-start: 0;
+		z-index: 10;
+		max-inline-size: min(20em, 80vw);
+		padding: 0.35em 0.65em;
+		border: 1px solid var(--color-border);
+		border-radius: 0.4em;
+		background: var(--color-background);
+		box-shadow: 0 0.25em 1em rgb(0 0 0 / 0.12);
+		color: var(--color-text-strong);
+		font-size: 0.85em;
+		line-height: 1.35;
+		pointer-events: none;
 	}
 
 	/* Chapter navigation: small caps along the top, wrapping on phones */

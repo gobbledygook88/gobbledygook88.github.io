@@ -1,7 +1,8 @@
 /**
  * A year of walking: for each year, a calendar of days (weeks in columns,
  * Monday at the top) shaded by how far I walked, drawn as SVG, and a summary
- * of the year. Days in months with no record are marked as such, and nothing
+ * of the year. Each day's distance is in its data-label, which the page shows
+ * as a tooltip. Days in months with no record are marked as such, and nothing
  * is drawn after the last day recorded.
  */
 import { round, sum } from "./geography.ts";
@@ -71,10 +72,10 @@ export function walkingCalendar(
 		const kilometres = days.get(date) ?? 0;
 		const noRecord = kilometres === 0 && inGap(date.slice(0, 7));
 		const shade = SHADES.filter((from) => kilometres > from).length;
-		const label = new Date(time).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
-		const title = noRecord ? `${label}: no record` : `${label}: ${round(kilometres, 1)} km`;
+		const dayName = new Date(time).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+		const label = noRecord ? `${dayName}: no record` : `${dayName}: ${round(kilometres, 1)} km`;
 		cells.push(
-			`<rect class="${noRecord ? "no-record" : `walked-${shade}`}" x="${x}" y="${y}" width="${CELL}" height="${CELL}" rx="2"><title>${title}</title></rect>`,
+			`<rect class="${noRecord ? "no-record" : `walked-${shade}`}" data-label="${label}" x="${x}" y="${y}" width="${CELL}" height="${CELL}" rx="2"/>`,
 		);
 	}
 	const weekdays = [
