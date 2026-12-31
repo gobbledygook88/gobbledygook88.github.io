@@ -14,8 +14,15 @@ minimumReleaseAgeExclude:
   - "@emdash-cms/*"
 blockExoticSubdeps: true
 
-# Security fixes upstream hasn't picked up yet. Remove once
-# @cloudflare/vite-plugin/miniflare and svgo ship the patched versions.
+# Security fixes upstream hasn't picked up yet. Remove each once its
+# parent ships the patched version: ws (@cloudflare/vite-plugin/miniflare),
+# css-what (svgo), domutils (emdash > htmlparser2@8, sanitize-html, svgo),
+# parse5 (@emdash-cms/gutenberg-to-portable-text), hono
+# (@modelcontextprotocol/sdk). domutils 3 and parse5 7 get no backports, so
+# those cross a major; their callers only use APIs unchanged across it.
 overrides:
   "ws@>=8.0.0 <8.23.0": ^8.23.0
   "css-what@<8.1.0": ^8.1.0
+  "domutils@<4.1.0": ^4.1.2
+  "parse5@<8.1.1": ^8.1.1
+  "hono@<4.13.26": ^4.13.28
